@@ -1,0 +1,23 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  # Tier 0 (TESTING.md): every script compiles and every theme.json checks
+  # against the contract. The build itself needs the Android SDK and the
+  # JDK in data/tools/, which the runner has not: Tier 1, by hand.
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Check
+        run: python -I tests/check.py quick

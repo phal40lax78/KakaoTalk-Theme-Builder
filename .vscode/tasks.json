@@ -1,0 +1,69 @@
+// The repo's build jobs, as tasks; the checks run from a console
+// (TESTING.md "Running the checks", tests/check.py). The actboy168.tasks
+// extension gives each task a status bar button: the label is its text,
+// "detail" its tooltip, options.statusbar.color its colour, and
+// options.statusbar.hide keeps a task in Tasks: Run Task only. Every task is a
+// process, not a shell, so it runs the same whatever the default terminal is.
+//
+// The buttons read at a glance: the colour says the reach, the icon the
+// action. Orange writes into data/ on this PC. Teal reaches the phone. Grey
+// builds nothing. $(beaker) checks, $(package) builds an APK,
+// $(device-mobile) installs it, $(eye) renders a preview.
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "$(beaker) Check",
+            "detail": "Tier 0 -> tests/check.py quick: every script compiles and every theme.json checks against the contract. No SDK, no phone",
+            "type": "process",
+            "command": "python",
+            "args": ["-I", "tests/check.py", "quick"],
+            "options": { "cwd": "${workspaceFolder}", "statusbar": { "color": "#9E9E9E" } },
+            "group": "test",
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
+            "label": "$(package) Build",
+            "detail": "Tier 1 -> tests/check.py build: every theme cut, staged, built and signed into data/build/<name>/ (cut/, icons/, stage/, <name>.apk, resources.txt). Installs nothing",
+            "type": "process",
+            "command": "python",
+            "args": ["-I", "tests/check.py", "build"],
+            "options": { "cwd": "${workspaceFolder}", "statusbar": { "color": "#FF7043" } },
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
+            "label": "$(device-mobile) Build and install",
+            "detail": "Tier 2 -> kakaotheme/__main__.py build themes/anomaly: builds the anomaly theme, then installs it over adb on the attached phone",
+            "type": "process",
+            "command": "python",
+            "args": ["-I", "kakaotheme/__main__.py", "build", "themes/anomaly"],
+            "options": { "cwd": "${workspaceFolder}", "statusbar": { "color": "#26A69A" } },
+            "group": "build",
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
+            "label": "$(eye) Preview",
+            "detail": "tools/anomaly_preview.py renders the anomaly theme into data/preview/anomaly/ on its ground; needs a Build first, for cut/ and icons/",
+            "type": "process",
+            "command": "python",
+            "args": ["-I", "-X", "utf8", "tools/anomaly_preview.py"],
+            "options": { "cwd": "${workspaceFolder}", "statusbar": { "color": "#FF7043" } },
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
+            "label": "$(trash) Clean",
+            "detail": "NO SOURCE, only build leftovers -> tools/clean.py: data/build/ and every __pycache__/ removed; data/tools/, data/ref/, data/history/ and data/preview/ kept",
+            "type": "process",
+            "command": "python",
+            "args": ["-I", "tools/clean.py"],
+            "options": { "cwd": "${workspaceFolder}", "statusbar": { "color": "#9E9E9E" } },
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        }
+    ]
+}

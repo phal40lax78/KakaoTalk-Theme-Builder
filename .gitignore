@@ -1,0 +1,18 @@
+# Runtime output: builds, previews, toolchains, keystore, references.
+# data/ref/ holds third-party APKs and Arcane frames - kept local, never
+# published.
+data/
+# a theme's source art: generated from third-party frames (Arcane), so it
+# stays personal - local only, never published. theme.json is public.
+themes/*/src/
+# Python's bytecode cache
+__pycache__/
+# local Python virtual environments - machine-specific and rebuildable
+.venv/
+venv/
+# personal Claude Code settings for this checkout
+.claude/settings.local.json
+# secrets (API keys, tokens) - never to be published
+.env
+.env.*
+!.env.example
