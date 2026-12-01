@@ -1,0 +1,73 @@
+{
+ "form": 1,
+ "id": "sample",
+ "title": {
+  "ko": "샘플",
+  "en": "Sample"
+ },
+ "version": "1.0",
+ "version_code": 1,
+ "colors": {
+  "bg": "#15171C",
+  "chat_bg": "#1B1E24",
+  "card": "#22262E",
+  "pressed": "#2C313B",
+  "line": "#333945",
+  "text": "#E9ECF1",
+  "subtext": "#9AA3B2",
+  "accent": "#6EA0FF",
+  "accent2": "#FFC94D",
+  "on_accent": "#0E1116",
+  "me_text": "#E9ECF1",
+  "you_text": "#E9ECF1",
+  "input_bar": "#1F232A"
+ },
+ "home": null,
+ "chat": null,
+ "anchor": 0.5,
+ "bubble": {
+  "style": "drawn",
+  "me_fill": "#2F4A7A",
+  "me_border": "#4A6BA6",
+  "you_fill": "#262A33",
+  "you_border": "#3A404C",
+  "round": 0.5,
+  "tail": true,
+  "file": null,
+  "size": 1.0,
+  "x": [
+   0.4,
+   0.6
+  ],
+  "y": [
+   0.4,
+   0.6
+  ],
+  "pad": [
+   0.2,
+   0.2,
+   0.2,
+   0.2
+  ]
+ },
+ "tabs": {
+  "friends": null,
+  "chats": null,
+  "now": null,
+  "shopping": null,
+  "local": null,
+  "call": null,
+  "more": null,
+  "piccoma": null
+ },
+ "passcode": [
+  null,
+  null,
+  null,
+  null
+ ],
+ "keypad_back": null,
+ "profile": null,
+ "add_friend": null,
+ "launcher": null
+}

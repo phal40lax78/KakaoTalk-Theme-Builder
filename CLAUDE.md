@@ -37,6 +37,9 @@ for real) and Tier 2 (the phone) need the user's go-ahead.
 
 - What a theme looks like and why: its design doc in [docs/](docs/)
   (`kakao-theme-needs.md` the spec, `kakao-anomaly.md` the anomaly theme).
+- Repo map, every command, the `data/` folders, `tools/`:
+  [docs/layout.md](docs/layout.md). README.md stays the short front
+  page; its images are copies in `docs/img/`.
 - What changed for the user: [CHANGELOG.md](CHANGELOG.md).
 - Code-level "why": a comment beside the code.
 - How a change is proved: [TESTING.md](TESTING.md).

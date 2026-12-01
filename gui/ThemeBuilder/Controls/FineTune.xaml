@@ -1,0 +1,28 @@
+<UserControl x:Class="KakaoTheme.Gui.FineTune"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:KakaoTheme.Gui">
+    <!-- The bubble picture with its guides to drag (spec A3). Built by FineTune.xaml.cs; the phone beside it shows the chat,
+         and the bubbles sheet under the picture is the worker's own drawing of the same bubble. -->
+    <Border Width="372" Margin="0,0,16,0" Padding="14" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                <Button DockPanel.Dock="Right" Content="&#x2715;" Padding="9,2" Click="Close_Click"/>
+                <TextBlock Text="{l:T bub_fine}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
+            </DockPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="{l:T fine_hint}" TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,0,0,8"/>
+                    <Border Background="{StaticResource Page}" CornerRadius="4" HorizontalAlignment="Left">
+                        <Canvas x:Name="Pad" Width="330" Height="240" Background="Transparent" ClipToBounds="True"
+                                MouseLeftButtonDown="Pad_Down" MouseMove="Pad_Move" MouseLeftButtonUp="Pad_Up" MouseLeave="Pad_Leave" LostMouseCapture="Pad_LostCapture"/>
+                    </Border>
+                    <TextBlock Text="{l:T fine_sheet}" Style="{StaticResource Small}" Margin="0,12,0,4"/>
+                    <Border Background="{StaticResource Page}" CornerRadius="4" HorizontalAlignment="Left" Padding="4">
+                        <Image x:Name="Sheet" Width="322" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</UserControl>

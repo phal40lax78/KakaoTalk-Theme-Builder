@@ -1,0 +1,49 @@
+<UserControl x:Class="KakaoTheme.Gui.Phone"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:KakaoTheme.Gui">
+    <!-- The phone is the editor. Inside the Viewbox every position is in the frame's own render px (720 wide), so a
+         zone's rect is used as it is; the wait pill sits outside it and keeps a readable size. -->
+    <Grid x:Name="Root">
+        <Viewbox x:Name="Box" Stretch="Uniform">
+            <Grid x:Name="Screen" Width="720" Height="1440">
+                <!-- The phone's shape: all there is before the first frame; it pulses while the worker warms up. -->
+                <Border x:Name="Outline" CornerRadius="40" Background="#E4E7EC" BorderBrush="#C9CED6" BorderThickness="6"/>
+                <Image x:Name="FrameImg" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <!-- A dropped picture appears here at once, above the dimmed frame, until the worker's frame has it. -->
+                <Canvas x:Name="Pictures" IsHitTestVisible="False"/>
+                <Canvas x:Name="Marks" IsHitTestVisible="False"/>
+                <!-- The elements of the colour in focus (a chip pointed at, or an element clicked), and the one a jump points at. It pulses. -->
+                <Canvas x:Name="Select" IsHitTestVisible="False"/>
+                <ProgressBar x:Name="Bar" VerticalAlignment="Top" Height="3" IsIndeterminate="True" Visibility="Collapsed" IsHitTestVisible="False"
+                             Foreground="{StaticResource Accent}" Background="Transparent" BorderThickness="0"/>
+                <Border x:Name="Input" Background="Transparent" AllowDrop="True" ToolTipService.InitialShowDelay="600"
+                        MouseMove="Input_MouseMove" MouseLeave="Input_MouseLeave"
+                        MouseLeftButtonDown="Input_Down" MouseLeftButtonUp="Input_Up"                        DragEnter="Input_DragOver" DragOver="Input_DragOver" DragLeave="Input_DragLeave" Drop="Input_Drop"/>
+            </Grid>
+        </Viewbox>
+
+        <Border x:Name="Pill" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" CornerRadius="4" Padding="16,9"
+                Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1">
+            <StackPanel Orientation="Horizontal">
+                <Ellipse x:Name="Spinner" Width="16" Height="16" Margin="0,0,10,0" Stroke="{StaticResource Accent}" StrokeThickness="2.5"
+                         StrokeDashArray="3 2" RenderTransformOrigin="0.5,0.5" VerticalAlignment="Center">
+                    <Ellipse.RenderTransform><RotateTransform x:Name="Spin"/></Ellipse.RenderTransform>
+                </Ellipse>
+                <TextBlock x:Name="PillText" VerticalAlignment="Center" MaxWidth="360" TextWrapping="Wrap"/>
+                <Button x:Name="RetryBtn" Margin="12,0,0,0" Padding="10,3" Content="{l:T wait_retry}" Click="Retry_Click" Visibility="Collapsed"/>
+                <Button x:Name="DetailsBtn" Margin="6,0,0,0" Padding="10,3" Content="{l:T wait_details}" Click="Details_Click" Visibility="Collapsed"/>
+            </StackPanel>
+        </Border>
+
+        <!-- What a click opens: a colour, a picture (Replace, Remove) or a bubble. -->
+        <l:ZonePop x:Name="Pop"/>
+
+        <Popup x:Name="LogPop" Placement="Center" PlacementTarget="{Binding ElementName=Root}" StaysOpen="False" AllowsTransparency="True">
+            <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="4" Padding="8">
+                <TextBox x:Name="LogText" Width="520" Height="240" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

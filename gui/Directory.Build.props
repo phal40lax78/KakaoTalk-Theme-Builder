@@ -1,0 +1,8 @@
+<Project>
+  <!-- All build output goes to <repo>/data/ (gitignored, portable single
+       folder); nothing but sources lives under gui/. -->
+  <PropertyGroup>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)..\data\gui\bin\</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)..\data\gui\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+</Project>

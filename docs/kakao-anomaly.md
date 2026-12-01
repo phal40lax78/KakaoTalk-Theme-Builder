@@ -32,6 +32,7 @@ and all colour sits in the glass and the rims while the body stays dark.
 | theme part | from the frame |
 |---|---|
 | ground image | the haze with a large soft indigo-teal anomaly glow in the upper third, as if the sphere were seen through fog, and threads of teal mesh from the top right (section 2) |
+| lock screen ground | the sphere seen through haze, the top square of the first full-ground pass `bg1_c`: a vague pattern, so the eye stays on the digits (section 2) |
 | both bubbles | one pane of the holes' dichroic glass shifted cool (pale mint to lilac, a blue-lilac streak, a silver-gold rim, soft dark halo), its skin drawn out into a long point at each corner and two short ones on each side, slightly unevenly as goo pulls; dark ink; its own outline is the tail. The two sides tell apart by position only (section 3) |
 | icons | the cog pendant: a silver cog with the anomaly's glass crept over part of it, a different spread per icon, none depicting its function (section 4) |
 | accent | the Anomaly's violet #7A5BC4 (the cell-rim red-orange #C8443A fought the pastel ground); secondary gold #E7B35C |
@@ -67,7 +68,11 @@ Previews, all in `data/preview/anomaly/`, from the builder's cut and icons
   1520×2688 RGB, composited by `tools/anomaly_ground.py` from `bg12_a`
   (base) and `bg3_a` (wall); `cog3_a.png`, `cog3_b.png` the emblem sheets,
   2688×1520 RGBA; `soldier2_a.png`, `hexcore1_a.png` the profile image and
-  the launcher icon, 1024 px RGBA;
+  the launcher icon, 1024 px RGBA; `lock2_a.png` the lock screen's ground,
+  1520 px square RGB (`tools/anomaly_lock.py`); `hexcore2_a.png` the Hexcore with its violet matched
+  to the accent, the passcode slots' emblem (`tools/anomaly_hexcore.py`);
+  `back1_a.png` the keypad's back key, a white silhouette, 864 px RGBA
+  (`tools/anomaly_back.py`);
 - `data/history/`: the superseded model passes (`src/`) and their compare
   sheets (`preview/`), kept out of the theme and the previews.
 
@@ -75,13 +80,14 @@ Previews, all in `data/preview/anomaly/`, from the builder's cut and icons
 
 | name | hex | use |
 |---|---|---|
-| haze | #F7F9F8 | chat room colour, keypad |
+| haze | #F7F9F8 | chat room colour, under the lock ground, the keypad |
 | veil | #DCE4F4 | background under the image, so the main tab bar; the input bar and its menu button; the ground's top tone, lifted |
 | wall | #6A7DAF | the send disc: the membrane indigo of the bubble rim, lighter |
 | card | #EEF1F9 | secondary cells, share sheet, buttons |
 | soft | #E6EAF4 | pressed rows, tool icon plate |
 | line | #C9D2E6 | rules, input box edge |
 | fg | #363648 | titles, header; the shell colour |
+| ink | #14141E | the lock screen's prompt and digits, a step darker than fg |
 | muted | #7B7F8E | descriptions, times; the shell rim |
 | you ink | #363648 | text in a received bubble (the fg) |
 | cell ink | #3A2A2E | text in a sent bubble |
@@ -99,23 +105,30 @@ percentile / min): you ink 9.1 / 8.2 / 7.8, cell ink 10.4 / 9.4 / 8.9.
 
 | palette | keys |
 |---|---|
-| haze | chat room background, passcode background and keypad background |
+| haze | chat room background, passcode background (under the lock ground, section 2), keypad background |
 | veil | background (what the main tab bar shows, section 6), input bar background and menu button |
-| clear (haze at alpha 0) | body cell, so the ground image shows through the lists; header cell, so every header sits on the image (the main tabs draw theirs over the ground whatever the key says, the Now tab and the chat room read the key); navigation bar, rail and main tab cell, as the CQ Sera theme runs them; the tab bar still shows the background colour (section 6) |
+| clear (haze at alpha 0) | body cell, so the ground image shows through the lists; keypad pressed plate, so a pressed key leaves no mark; header cell, so every header sits on the image (the main tabs draw theirs over the ground whatever the key says, the Now tab and the chat room read the key); navigation bar, rail and main tab cell, as the CQ Sera theme runs them; the tab bar still shows the background colour (section 6) |
 | card | secondary cell, share sheet background, button background |
 | soft | cell pressed, share sheet button, button pressed, chat tool icon plate (normal) |
 | line | cell border, main tab bar line, chat tool icon plate (pressed) |
-| fg | title and title pressed, paragraph pressed, description pressed, header, action bar title, browse tab focused, input bar text and menu icon, share sheet text, passcode text, keypad text, chat tool text (normal) |
+| fg | title and title pressed, paragraph pressed, description pressed, header, action bar title, browse tab focused, input bar text and menu icon, share sheet text, chat tool text (normal) |
 | muted | paragraph, description, browse tab |
-| rim (accent) | section title and its pressed title selector, feature primary (and gift, music), banner badge, unread count, notification bar, button selected, keypad pressed plate, pattern line, chat tool text (pressed) |
+| rim (accent) | section title and its pressed title selector, feature primary (and gift, music), banner badge, unread count, notification bar, button selected, pattern line, chat tool text (pressed) |
 | gold | feature primary pressed, light banner badge, notification bar pressed |
 | wall | send disc |
 | shell ink #EEF0EA | send icon |
-| white | notification text, keypad pressed text |
+| white | notification text |
+| ink | passcode text, keypad text, keypad pressed text: a pressed key looks the same as a resting one |
 | you ink, cell ink | text in the received and the sent bubble |
 
 Selectors pair the normal and the pressed key of the same name (the
 keypad one keys on `state_selected`, as Kakao's own Simple theme does).
+
+The keypad shows no press at all: its pressed plate is clear and its
+pressed digit is the resting ink. On the phone the violet plate stayed
+on the last key pressed (the selector keys on `state_selected`, which
+outlives the touch), so anyone looking could read the last digit of the
+passcode. The filled slots are the only feedback.
 
 ## 2. Ground image
 
@@ -155,6 +168,29 @@ theme does it.
 
 The file is scaled to the screen's height and cropped to its width keeping
 the right edge (`grounds.anchor` = 1.0), so the mesh threads stay in view.
+
+`theme_passcode_background_image` (the lock screen) is `src/lock2_a.png`,
+the top 1520 px square of `data/history/src/bg1_c` cut by
+`tools/anomaly_lock.py`: the first pass of the full ground, where the
+sphere is seen through haze and the thread runs in at the top right. It
+was chosen for being vague: on the lock screen the digits and the slots
+are the subject, and a pattern that is only half there keeps the eye on
+them. On the phone (SM-F741N) KakaoTalk draws the square over the top of
+the screen only; the keypad below sits on its own background. That
+background is opaque haze: when it was clear the keypad showed the
+window's black, not the passcode background, and the dark digits on
+black read as dim (a red-digit probe build showed the digits do take
+the theme colour, and that the black was behind them). It is
+staged scaled to 1440×1440 with a centre crop; there is no anchor, since a
+square has no right edge to keep. A generated cell-wall square was tried
+first (`gpt_image_2_6`, quality high, 2k, 1:1, briefed from `bg3_a` for
+the same material in a fresh arrangement): `lock1_a`, `lock1_b` and
+`lock1_c` in `data/history/src/`, dropped because a wall of cells behind
+the slots competes with them. The sharper sphere passes `bg2_a` and
+`bg2_b` were mocked as well and dropped for the same reason. How KakaoTalk
+fits the square on the lock screen (whole screen, top only, stretched or
+cropped) is not yet seen: a Tier 2 check ([TESTING.md](../TESTING.md)),
+to be recorded here.
 
 ## 3. Bubbles (9-patch)
 
@@ -260,7 +296,8 @@ the lower right, a small tongue at the top right. None depicts its
 function: the tabs tell apart by spread and position. Two sheets of eight
 were generated (`gpt_image_2_6`, quality high, 2k, 16:9, transparent, two
 variants) from the necklace, the anomaly frame and the bubble pane.
-`cog3_a` gives the tabs, `cog3_b` the rest; the profile image and the
+`cog3_a` gives the tabs, `cog3_b` cell 6 (the add-friend plate); the
+passcode slots and the keypad's back key use the Hexcore, both below; the profile image and the
 launcher icon are pictures of their own (`photo` and `crop` in the recipe,
 `kakaotheme/icons.py` centre-crops to the box and scales to fill), both
 generated (`gpt_image_2_6`, quality high, 1k, transparent) from a web
@@ -273,7 +310,7 @@ brow and one shoulder; `src/hexcore1_a.png`, the Hexcore as a spiked
 crystal with gold seams in its own saturated violet glass. Passes that
 recoloured it toward the theme's pale glass, all pale, pale with violet
 thorn tips (generated, and tinted by cone masks over a pale copy), are in
-`data/history/src/`; the full violet was kept in the end. Earlier
+`data/history/src/`; the full violet was kept in the end for the launcher. Earlier
 passes set the thorny
 anomaly sphere in the cog, alone or with scattered glass holes; both read
 as germs at 84 px and were dropped.
@@ -289,13 +326,40 @@ grey-blue #7B7F8E) for the resting states.
 |---|---|---|---|---|
 | theme_maintab_ico_{friends,chats,now,shopping,local,call,more,piccoma}_image | 84 (152 tablet) | 86 % of the box | cog3_a 1..8 in that order | muted |
 | …_focused_image | 84 (152) | | the same | colour |
-| theme_passcode_01..04_image | 132 | 80 | cog3_b 1..4 | muted |
-| theme_passcode_01..04_checked_image | 132 | 80 | the same | colour |
+| theme_passcode_01..04_image | 132 | 96 | `hexcore2_a`, the same in all four | muted: a dark grey crystal, reads as unlit |
+| theme_passcode_01..04_checked_image | 132 | 96 | the same | colour: the accent violet |
 | theme_profile_01_image | 240 | photo | `soldier2_a` crop 158,0,958,800: one of Viktor's soldiers, head and shoulders | transparent |
 | theme_find_add_friend_button_image | 126×102 | 72 | cog3_b 6 | colour on the card |
 | …_pressed_image | 126×102 | 72 | the same | colour on the accent |
-| thma11y_passlock_keypad_back_button_icon | 108 | 84 | cog3_b 7 | colour |
+| thma11y_passlock_keypad_back_button_icon | 108 | 72 | `back1_a`: the Hexcore with a left arrow cut out | white; KakaoTalk tints it the digit colour |
 | icon (launcher) | 144 | photo | `hexcore1_a` crop −100..1124: the Hexcore, with a margin for the launcher's mask | transparent |
+
+The passcode slots show the Hexcore, not a cog: `src/hexcore2_a.png` is
+`hexcore1_a` with its violet matched to the rim accent #7A5BC4 by
+`tools/anomaly_hexcore.py`. Only hues 230..310 move (hue −14.8°,
+saturation ×0.81, value ×1.12); the gold seams and the glass patch keep
+their colour. The one emblem fills all four slots, at width 96 because a
+spiky silhouette reads smaller than a cog of the same width. Empty is the
+muted state, which on this dark crystal comes out a dark grey crystal and
+reads as unlit; checked is the accent violet, so a filled slot matches the
+pattern line. The launcher keeps `hexcore1_a`
+in its full violet.
+
+The keypad's back key is the Hexcore's silhouette, the same emblem as
+the slots beside it, with a left arrow cut out of its middle: the
+crystal says the theme, the arrow says "back". KakaoTalk tints this
+icon with the keypad's digit colour (Kakao's Simple theme ships its own,
+a backspace tag, in white), so only its alpha counts:
+`tools/anomaly_back.py` draws it as a white silhouette,
+`src/back1_a.png`. The other way round, Kakao's tag with the Hexcore cut
+out, read as a tag that happened to have a crystal on it. The painted Z-Drive passes came out on the phone as a
+near-black blob and did not read as a back key; they are in
+`data/history/src/`: `zdrive1_a..c`, round dials briefed to match the cog
+sheet (read as cogs), and `zdrive2_a..c`, an hourglass with a rewind
+arrow and two canisters. The Z-Drive (Ekko's rewind device) was the
+first idea for this key, and a plain hourglass was tried in the tag,
+but as a one-colour silhouette an hourglass is just an hourglass: it
+says nothing of Arcane. Before all this the key was cog3_b cell 7.
 
 In colour the silver body sits close to the haze and the focused tab is
 told mostly by its glass; if that is too quiet on the phone, the fix is a
@@ -303,8 +367,8 @@ darker bevel in the sheet, not a plate.
 
 The chevrons `thma11y_list_ico_arrowright` (18×36) and `arrowup` (36×18)
 are drawn by the same script, not cut: a 3 px stroke in the muted ink.
-Not made, see section 5: `theme_maintab_cell_image`, the splash and
-passcode grounds. The preview's add-friend plate is still the drawn one
+Not made, see section 5: `theme_maintab_cell_image` and the splash
+ground. The preview's add-friend plate is still the drawn one
 from `preview.py`.
 
 ## 5. Build
@@ -340,7 +404,8 @@ writes `data/build/anomaly/anomaly.apk`:
   `data/build/anomaly/cut/`, the icons from `icons/`, the launcher `icon`, and
   `theme_background_image` and `theme_chatroom_background_image`:
   the two grounds scaled to 2880 high and cropped to 1440 keeping the
-  right edge, as in the preview), `res/drawable-sw600dp-xxxhdpi/` (the
+  right edge, as in the preview; and `theme_passcode_background_image`,
+  the lock ground scaled to 1440×1440 with a centre crop), `res/drawable-sw600dp-xxxhdpi/` (the
   tablet tab icons);
 - tools: aapt2, zipalign, apksigner and d8 from the SDK's build-tools
   33.0.2, android.jar from android-33, javac from the portable JDK in
@@ -352,9 +417,9 @@ writes `data/build/anomaly/anomaly.apk`:
 - install: `adb install -r` when a device is attached; `--no-install`
   skips it.
 
-Not in the APK, on purpose: `theme_splash_image`,
-`theme_passcode_background_image`, `theme_maintab_cell_image` (the
-colours cover them; Kakao's Simple theme ships none of them either), and
+Not in the APK, on purpose: `theme_splash_image` and
+`theme_maintab_cell_image` (the colours cover them; Kakao's Simple theme
+ships neither), and
 the Simple module's own XML drawables, which belong to Kakao's internal
 theme and not to the v2 theme contract.
 

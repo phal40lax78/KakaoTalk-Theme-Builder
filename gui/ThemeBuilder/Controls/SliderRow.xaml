@@ -1,0 +1,22 @@
+<l:LiveControl x:Class="KakaoTheme.Gui.SliderRow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:KakaoTheme.Gui">
+    <!-- A 0..1 style setting as a slider with its two ends named and the value in percent. -->
+    <StackPanel Margin="0,0,0,8">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="150"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="48"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="LabelText" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            <Slider x:Name="Bar" Grid.Column="1" VerticalAlignment="Center" ValueChanged="Bar_Changed" IsMoveToPointEnabled="True"/>
+            <TextBlock x:Name="ValueText" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+        </Grid>
+        <Grid x:Name="Ends" Margin="150,0,48,0">
+            <TextBlock x:Name="LowText" Style="{StaticResource Small}" HorizontalAlignment="Left"/>
+            <TextBlock x:Name="HighText" Style="{StaticResource Small}" HorizontalAlignment="Right"/>
+        </Grid>
+    </StackPanel>
+</l:LiveControl>

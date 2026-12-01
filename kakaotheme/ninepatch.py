@@ -1,6 +1,11 @@
-"""Cuts the theme's bubble 9-patches out of its generated pane (the manifest's `bubble`).
-
-One pane serves both sides: me_01 = me_02 = you_01 = you_02. The pane's own
+"""Makes the theme's four bubble 9-patches (the manifest's `bubble`), in one of three forms:
+  old (no `style`)  cut from a generated pane, below
+  "fit"             one picture of the user's, trimmed to its alpha and scaled to `height` px; the stretch
+                    bands (`x`, `y`) and the text box (`pad`) are fractions of the trimmed picture
+  "drawn"           drawn here, 4x supersampled: a rounded body with a border, and a tail at the bottom
+                    outer corner of the first bubble of a group (_01, when `tail`); fills and borders
+                    come from the palette per side (`me`, `you`)
+The old form: one pane serves both sides: me_01 = me_02 = you_01 = you_02. The pane's own
 outline is the tail. It is read at `scale`, trimmed to its alpha, and gets one
 stretch band per axis (`x`, `y`, source px) in the run that is flat on both
 opposite sides; the padding is the body's edge (`edge`, source px) plus `inset`.
@@ -18,10 +23,11 @@ Outputs, in the build's cut/ folder:
   <name>.png     RGBA source (for the preview renderer)
   <name>.9.png   the same with the 1 px 9-patch border: top/left stretch marks, right/bottom padding
   cut.json       bands and padding per file"""
-import json, os
+import json, math, os
 import numpy as np
 from PIL import Image
 from . import contract
+from .manifest import rgb
 
 
 def gradient(im, h):
@@ -99,13 +105,102 @@ def write_nine(im, meta, path):
     nine.save(path)
 
 
-def run(theme, out):
-    """Cuts the pane and writes the four bubble files and cut.json into `out`."""
-    os.makedirs(out, exist_ok=True)
-    im, m = cut_pane(theme["bubble"])
+def cut_fit(h):
+    """The user's picture as one pane: trimmed to its alpha > 2, scaled to h["height"] px, the bands and
+    the text box turned from fractions into px."""
+    im = Image.open(h["file"]).convert("RGBA")
+    ys, xs = np.nonzero(np.array(im)[..., 3] > 2)
+    if len(xs):
+        im = im.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+    H = max(8, round(h["height"]))
+    W = max(8, round(im.width * H / im.height))
+    im = im.resize((W, H), Image.LANCZOS)
+
+    def band(f, n):
+        a = min(max(round(f[0] * n), 0), n - 2)
+        return [a, min(max(round(f[1] * n), a + 1), n - 1)]
+    l, t, r, b = h["pad"]
+    pl, pt = min(round(l * W), W - 2), min(round(t * H), H - 2)
+    pr, pb = min(round(r * W), W - pl - 1), min(round(b * H), H - pt - 1)
+    return im, {"x": [band(h["x"], W)], "y": [band(h["y"], H)], "pad": {"l": pl, "t": pt, "r": pr, "b": pb},
+                "size": [W, H]}
+
+
+BODY = (120, 100)           # the drawn bubble's body px; the tail hangs 12 px below it
+TAIL = ((2, 111), (16, 84), (42, 99))   # the left (you) tail: tip, then two points inside the body
+BORDER, SS, MARGIN = 3, 4, 8
+
+
+def erode(a, p):
+    """A 0/255 mask shrunk by a disc of radius p px (the border's inner edge). The disc is cut into
+    one row of it per dy: a row's erosion by w is w one-step erosions of the one before, kept for every
+    w, so each dy costs one minimum instead of one per dx. Bit-identical to the disc loop it replaced
+    (tests/check.py keeps that loop and compares)."""
+    pad = np.pad(a, p)
+    rows = [pad]   # rows[w]: pad eroded by w px along x
+    for w in range(1, p + 1):
+        cur = rows[-1].copy()
+        np.minimum(cur[:, 1:], rows[-1][:, :-1], out=cur[:, 1:])
+        np.minimum(cur[:, :-1], rows[-1][:, 1:], out=cur[:, :-1])
+        rows.append(cur)
+    out = a.copy()
+    for dy in range(-p, p + 1):
+        w = math.isqrt(p * p - dy * dy)
+        np.minimum(out, rows[w][p + dy:p + dy + a.shape[0], p:p + a.shape[1]], out=out)
+    return out
+
+
+def draw_pane(fill, border, left, radius, tail):
+    """One drawn bubble: the body (rounded to `radius` px) plus, with `tail`, the tail on the left or the
+    right; the border is the outline's inner BORDER px, in `border`, the rest `fill`. The mask is 0/255,
+    so the two colours are chosen by `Image.composite` with the same result as a float blend, much faster
+    (bit-identical, checked in tests/check.py)."""
+    from PIL import ImageDraw
+    w, bh = BODY
+    h = bh + (12 if tail else 0)
+    m, k = MARGIN, SS   # the margin keeps the erosion from reading past the picture's edge
+    mask = Image.new("L", ((w + 2 * m) * k, (h + 2 * m) * k), 0)
+    d = ImageDraw.Draw(mask)
+    d.rounded_rectangle([m * k, m * k, (m + w) * k - 1, (m + bh) * k - 1], radius=radius * k, fill=255)
+    if tail:
+        d.polygon([((m + (x if left else w - x)) * k, (m + y) * k) for x, y in TAIL], fill=255)
+    inner = Image.fromarray(erode(np.array(mask), BORDER * k), "L")
+    # the border colour outside too (no dark fringe where the alpha is partial)
+    im = Image.composite(Image.new("RGB", mask.size, tuple(fill)), Image.new("RGB", mask.size, tuple(border)), inner)
+    im.putalpha(mask)
+    return im.resize(((w + 2 * m), (h + 2 * m)), Image.LANCZOS).crop((m, m, m + w, m + h))
+
+
+def draw_panes(theme):
+    """name -> (image, meta) of the four files of a drawn bubble. The bands keep clear of the corners and
+    of the tail (which reaches 42 px in from its side); the text box is L30 R30 T21 B21, B33 under a tail."""
+    h = theme["bubble"]
+    rad = round(min(max(h["round"], 0), 1) * 36)
+    w, bh = BODY
+    x0 = max(rad + 2, 46)
+    ry = max(rad, BORDER) + 2   # square corners still keep the 3 px border out of the y band
+    out = {}
     for name in contract.BUBBLE_FILES:
+        side = "me" if "_me_" in name else "you"
+        tail = h["tail"] and name.endswith("_01_image")
+        im = draw_pane(rgb(theme, h[side]["fill"]), rgb(theme, h[side]["border"]), side == "you", rad, tail)
+        out[name] = im, {"x": [[x0, w - x0]], "y": [[ry, min(bh - ry, 80)]],
+                         "pad": {"l": 30, "t": 21, "r": 30, "b": 33 if tail else 21}, "size": list(im.size)}
+    return out
+
+
+def run(theme, out):
+    """Makes the four bubble files and cut.json into `out`."""
+    os.makedirs(out, exist_ok=True)
+    h = theme["bubble"]
+    if h.get("style") == "drawn":
+        panes = draw_panes(theme)
+    else:
+        im, m = cut_fit(h) if h.get("style") == "fit" else cut_pane(h)
+        panes = {name: (im, m) for name in contract.BUBBLE_FILES}
+    for name, (im, m) in panes.items():
         im.save(os.path.join(out, name + ".png"))
         write_nine(im, m, os.path.join(out, name + ".9.png"))
-    print(im.size, m)
+    print(*[(im.size, m) for im, m in list(panes.values())[:1]])
     with open(os.path.join(out, "cut.json"), "w", encoding="utf-8") as f:
-        json.dump({name: m for name in contract.BUBBLE_FILES}, f, indent=1, default=int)
+        json.dump({name: m for name, (_, m) in panes.items()}, f, indent=1, default=int)

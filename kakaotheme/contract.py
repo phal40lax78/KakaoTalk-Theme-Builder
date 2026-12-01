@@ -71,6 +71,8 @@ CHEVRON_RIGHT = (18, 36)    # thma11y_list_ico_arrowright, points right
 CHEVRON_UP = (36, 18)       # thma11y_list_ico_arrowup
 GROUND_SIZE = (1440, 2880)
 GROUND_NAMES = ("theme_background_image", "theme_chatroom_background_image")   # the lists, the chat room
+PASSCODE_GROUND = "theme_passcode_background_image"   # the lock screen: a square, as CQ Sera ships it (not in GROUND_NAMES: the editor pairs those with home/chat)
+PASSCODE_GROUND_SIZE = (1440, 1440)
 BUBBLE_FILES = ("theme_chatroom_bubble_me_01_image", "theme_chatroom_bubble_me_02_image",
                 "theme_chatroom_bubble_you_01_image", "theme_chatroom_bubble_you_02_image")
 

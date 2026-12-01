@@ -1,0 +1,12 @@
+<UserControl x:Class="KakaoTheme.Gui.Palette"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:KakaoTheme.Gui">
+    <!-- The colour list beside the phone: three named start sets, then one named row per colour role under three headers.
+         Pinned to the top at a fixed width, so it never moves. Built by Palette.xaml.cs. -->
+    <StackPanel x:Name="Root" Margin="16,0,4,0" Width="250" VerticalAlignment="Top">
+        <UniformGrid x:Name="Presets" Columns="3" Margin="-3,0,-3,10"/>
+        <StackPanel x:Name="Groups"/>
+        <l:ZonePop x:Name="Pop"/>
+    </StackPanel>
+</UserControl>

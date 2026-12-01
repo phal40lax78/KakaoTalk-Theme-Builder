@@ -1,6 +1,6 @@
 {
   "package": "talk.theme.anomaly",
-  "version": [1, "1.0"],
+  "version": [2, "1.1"],
   "title": {"": "Anomaly", "ko": "이상현상"},
   "palette": {
     "haze": "#F7F9F8",
@@ -8,6 +8,7 @@
     "soft": "#E6EAF4",
     "line": "#C9D2E6",
     "fg": "#363648",
+    "ink": "#14141E",
     "muted": "#7B7F8E",
     "shell_ink": "#EEF0EA",
     "veil": "#DCE4F4",
@@ -65,11 +66,11 @@
     "theme_button_pressed_background_color": "soft",
     "theme_button_selected_background_color": "rim",
     "theme_passcode_background_color": "haze",
-    "theme_passcode_color": "fg",
+    "theme_passcode_color": "ink",
     "theme_passcode_keypad_background_color": "haze",
-    "theme_passcode_keypad_color": "fg",
-    "theme_passcode_keypad_pressed_background_color": "rim",
-    "theme_passcode_keypad_pressed_color": "white",
+    "theme_passcode_keypad_color": "ink",
+    "theme_passcode_keypad_pressed_background_color": "clear",
+    "theme_passcode_keypad_pressed_color": "ink",
     "theme_passcode_pattern_line_color": "rim"
   },
   "bubble": {"file": "src/you8_b.png", "scale": 0.16, "x": [[504, 516], [612, 624]], "y": [[504, 516], [620, 632]],
@@ -77,13 +78,13 @@
              "grad": {"inset": 22, "feather": 40, "gain": 2.8}},
   "icons": {"sheets": {"a": "src/cog3_a.png", "b": "src/cog3_b.png"}, "grid": [4, 2],
             "tabs": {"sheet": "a", "cells": [0, 1, 2, 3, 4, 5, 6, 7], "fill": 0.86},
-            "passcode": {"sheet": "b", "cells": [0, 1, 2, 3], "diam": 80},
+            "passcode": {"files": ["src/hexcore2_a.png", "src/hexcore2_a.png", "src/hexcore2_a.png", "src/hexcore2_a.png"], "diam": 96},
             "profile": {"photo": "src/soldier2_a.png", "crop": [158, 0, 958, 800]},
             "add_friend": {"sheet": "b", "cell": 5, "diam": 72, "plate": "card", "pressed_plate": "rim"},
-            "keypad_back": {"sheet": "b", "cell": 6, "diam": 84},
+            "keypad_back": {"file": "src/back1_a.png", "diam": 72},
             "launcher": {"photo": "src/hexcore1_a.png", "crop": [-100, -100, 1124, 1124]},
             "muted": "muted"},
   "grounds": {"theme_background_image": "src/bg11_c.png", "theme_chatroom_background_image": "src/bg11_d.png",
-              "anchor": 1.0},
+              "theme_passcode_background_image": "src/lock2_a.png", "anchor": 1.0},
   "signing": {"keystore": "../../data/tools/anomaly.jks", "alias": "anomaly"}
 }

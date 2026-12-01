@@ -1,21 +1,32 @@
 """Cuts the theme's icons out of its generated emblem sheets (the manifest's `icons`).
 
-Every icon is one emblem: a cell of a sheet (a `grid` of columns x rows, read in reading order),
-cropped to its alpha, scaled so its width is the recipe's `diam`, centred in the contract's box.
+Every icon is one emblem: a cell of a sheet (a `grid` of columns x rows, read in reading order) or
+a file of its own (`file`/`files`), cropped to its alpha, scaled so its width is the recipe's `diam`, centred in the contract's box.
   tab icons        84 (152 tablet)  normal = the emblem muted, focused = in colour
   passcode slots   132              empty = muted, checked = in colour
   profile          240              in colour on its plate, or a photo
   add-friend       126x102          in colour on its plate; pressed = on the pressed plate
   keypad back      108              in colour
-  launcher         144              in colour on its plate, or a photo
+  launcher         144              in colour on its plate, or a photo, or `drawn`: a plate with a speech bubble
 A photo (`photo`: file, optional `crop` box, which may reach past the file for a transparent
 margin) is cropped to the box's aspect and scaled to fill it.  chevrons         18x36, 36x18     drawn, not cut: a 3 px chevron in the muted ink
-Outputs in the build's icons/<resource name>.png and icons.json (which emblem went where)."""
-import json, os
+An icon the theme leaves out (no recipe, or a null in `files`) is not written: KakaoTalk keeps its own.
+The launcher is the exception, the APK needs one: left out, it is drawn.
+Outputs in the build's icons/<resource name>.png and icons.json (which emblem went where); the PNGs
+of an earlier run are cleared first, so a dropped icon does not ship from the last build."""
+import glob, json, os
 import numpy as np
 from PIL import Image
 from . import contract
 from .manifest import rgb
+
+
+def alpha_crop(im):
+    """The image cropped to its alpha > 24; all of it when it is opaque (or empty)."""
+    ys, xs = np.nonzero(np.array(im)[..., 3] > 24)
+    if not len(xs):
+        return im
+    return im.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
 
 
 def emblems(path, grid):
@@ -27,9 +38,7 @@ def emblems(path, grid):
     for r in range(rows):
         for c in range(cols):
             cell = im.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch)))
-            a = np.array(cell)[..., 3]
-            ys, xs = np.nonzero(a > 24)
-            out.append(cell.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)))
+            out.append(alpha_crop(cell))
     return out
 
 
@@ -84,54 +93,87 @@ def on_plate(em, w, h, fill, diam):
     return out
 
 
+def drawn_launcher(plate, ink):
+    """The default app icon: a rounded plate with a plain speech bubble (body and tail) in the ink."""
+    from PIL import ImageDraw
+    w, h = contract.LAUNCHER_BOX
+    k = 4
+    im = Image.new("RGBA", (w * k, h * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([0, 0, w * k - 1, h * k - 1], radius=32 * k, fill=tuple(plate) + (255,))
+    ink = tuple(ink) + (255,)
+    d.rounded_rectangle([34 * k, 38 * k, 110 * k, 90 * k], radius=16 * k, fill=ink)
+    d.polygon([(48 * k, 84 * k), (48 * k, 112 * k), (76 * k, 88 * k)], fill=ink)
+    return im.resize((w, h), Image.LANCZOS)
+
+
 def run(theme, out):
     """Cuts every icon the contract names and writes them and icons.json into `out`."""
     os.makedirs(out, exist_ok=True)
+    for f in glob.glob(os.path.join(out, "*.png")):
+        os.remove(f)
     ic = theme["icons"]
-    sheets = {k: emblems(p, ic["grid"]) for k, p in ic["sheets"].items()}
-    names = {k: os.path.splitext(os.path.basename(p))[0] for k, p in ic["sheets"].items()}
+    sheets = {k: emblems(p, ic["grid"]) for k, p in ic.get("sheets", {}).items()}
+    names = {k: os.path.splitext(os.path.basename(p))[0] for k, p in ic.get("sheets", {}).items()}
     tint = [float(v) for v in rgb(theme, ic["muted"])]
     plate = lambda r, key="plate": rgb(theme, r[key])
     files, where = {}, {}
 
     def at(r, i=None):
-        i = r["cell"] if i is None else i
-        return sheets[r["sheet"]][i], "%s #%d" % (names[r["sheet"]], i + 1)
+        """(emblem, where it came from) of a recipe; i = the tab or slot. (None, None): left out."""
+        if "sheet" in r:
+            c = r["cell"] if i is None else r["cells"][i]
+            return sheets[r["sheet"]][c], "%s #%d" % (names[r["sheet"]], c + 1)
+        p = r["file"] if i is None else r["files"][i]
+        return (None, None) if p is None else (alpha_crop(Image.open(p).convert("RGBA")), os.path.basename(p))
 
-    r = ic["tabs"]
-    for i, n in enumerate(contract.TABS):
-        em, where["theme_maintab_ico_%s_image" % n] = at(r, r["cells"][i])
+    r = ic.get("tabs")
+    for i, n in enumerate(contract.TABS if r else ()):
+        em, w = at(r, i)
+        if em is None:
+            continue
+        where["theme_maintab_ico_%s_image" % n] = w
         for box, suf in contract.TAB_BOXES:
             d = round(box * r["fill"])
             files["theme_maintab_ico_%s_image%s" % (n, suf)] = muted(fit(em, box, d), tint)
             files["theme_maintab_ico_%s_focused_image%s" % (n, suf)] = fit(em, box, d)
-    r = ic["passcode"]
-    for i in range(4):
-        em, where["theme_passcode_%02d_image" % (i + 1)] = at(r, r["cells"][i])
+    r = ic.get("passcode")
+    for i in range(4 if r else 0):
+        em, w = at(r, i)
+        if em is None:
+            continue
+        where["theme_passcode_%02d_image" % (i + 1)] = w
         files["theme_passcode_%02d_image" % (i + 1)] = muted(fit(em, contract.PASSCODE_BOX[0], r["diam"]), tint)
         files["theme_passcode_%02d_checked_image" % (i + 1)] = fit(em, contract.PASSCODE_BOX[0], r["diam"])
-    r = ic["profile"]
-    if "photo" in r:
+    r = ic.get("profile")
+    if r and "photo" in r:
         files["theme_profile_01_image"] = photo(r, *contract.PROFILE_BOX)
         where["theme_profile_01_image"] = os.path.basename(r["photo"])
-    else:
+    elif r:
         em, where["theme_profile_01_image"] = at(r)
         files["theme_profile_01_image"] = on_plate(em, *contract.PROFILE_BOX, plate(r), r["diam"])
-    r = ic["add_friend"]
-    em, where["theme_find_add_friend_button_image"] = at(r)
-    files["theme_find_add_friend_button_image"] = on_plate(em, *contract.ADD_FRIEND_BOX, plate(r), r["diam"])
-    files["theme_find_add_friend_button_pressed_image"] = on_plate(
-        em, *contract.ADD_FRIEND_BOX, plate(r, "pressed_plate"), r["diam"])
-    r = ic["keypad_back"]
-    em, where["thma11y_passlock_keypad_back_button_icon"] = at(r)
-    files["thma11y_passlock_keypad_back_button_icon"] = fit(em, contract.KEYPAD_BOX[0], r["diam"])
-    r = ic["launcher"]
-    if "photo" in r:
+    r = ic.get("add_friend")
+    if r:
+        em, where["theme_find_add_friend_button_image"] = at(r)
+        files["theme_find_add_friend_button_image"] = on_plate(em, *contract.ADD_FRIEND_BOX, plate(r), r["diam"])
+        files["theme_find_add_friend_button_pressed_image"] = on_plate(
+            em, *contract.ADD_FRIEND_BOX, plate(r, "pressed_plate"), r["diam"])
+    r = ic.get("keypad_back")
+    if r:
+        em, where["thma11y_passlock_keypad_back_button_icon"] = at(r)
+        files["thma11y_passlock_keypad_back_button_icon"] = fit(em, contract.KEYPAD_BOX[0], r["diam"])
+    r = ic.get("launcher")
+    if r and "photo" in r:
         files["icon"] = photo(r, *contract.LAUNCHER_BOX)
         where["icon"] = os.path.basename(r["photo"])
-    else:
+    elif r and "drawn" not in r:
         em, where["icon"] = at(r)
         files["icon"] = on_plate(em, *contract.LAUNCHER_BOX, plate(r), r["diam"])
+    else:   # the APK needs an icon: drawn, in the recipe's colours or the default ones
+        d = (r or {}).get("drawn", {})
+        files["icon"] = drawn_launcher(rgb(theme, d["plate"]) if d else (61, 123, 247),
+                                       rgb(theme, d["ink"]) if d else (255, 255, 255))
+        where["icon"] = "drawn"
     files["thma11y_list_ico_arrowright"] = chevron(*contract.CHEVRON_RIGHT, False, tint)
     files["thma11y_list_ico_arrowup"] = chevron(*contract.CHEVRON_UP, True, tint)
     for name, im in files.items():

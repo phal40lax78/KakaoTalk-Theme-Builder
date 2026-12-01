@@ -1,6 +1,7 @@
 """Finds the Android tools and turns a staged theme into a signed APK.
-Tools: the Android SDK in %LOCALAPPDATA%/Android/Sdk (build-tools 33.0.2, platform-tools, android-33-ext4),
-  the portable JDK in data/tools/jdk-*/ (unzipped from the Microsoft OpenJDK 21 zip).
+Tools: the Android SDK (build-tools 33.0.2, platform-tools, android-33-ext4) in data/tools/android-sdk/
+  when it has build-tools 33.0.2 (the builder's step 0 puts it there), else the one in
+  %LOCALAPPDATA%/Android/Sdk (the dev machine); the portable JDK in data/tools/jdk-*/ (unzipped from the Microsoft OpenJDK 21 zip).
 Steps: aapt2 compile + link against the SDK's android.jar, javac + d8 for MainActivity.java,
   zipalign, apksigner with a keystore made on first run (the manifest's `signing`; its password
   in <keystore>.pass, see password_file),
@@ -11,7 +12,9 @@ from . import contract
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the project root
 DATA = os.path.join(ROOT, "data")
-SDK = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Android", "Sdk")
+_OWN_SDK = os.path.join(DATA, "tools", "android-sdk")
+SDK = _OWN_SDK if os.path.isfile(os.path.join(_OWN_SDK, "build-tools", "33.0.2", "aapt2.exe")) else (
+    os.path.join(os.environ.get("LOCALAPPDATA", ""), "Android", "Sdk"))
 BT = os.path.join(SDK, "build-tools", "33.0.2")
 ANDROID_JAR = os.path.join(SDK, "platforms", "android-33-ext4", "android.jar")
 ADB = os.path.join(SDK, "platform-tools", "adb.exe")
@@ -87,11 +90,26 @@ def dump_resources(apk, path):
         run(os.path.join(BT, "aapt.exe"), "dump", "resources", apk, stdout=f)
 
 
+def parse_devices(text):
+    """[(serial, state)] of `adb devices` output: the lines after its header (a daemon start-up message
+    can come before it). The state is device, unauthorized, offline..."""
+    lines = text.splitlines()
+    start = next((i + 1 for i, l in enumerate(lines) if l.startswith("List of devices")), len(lines))
+    return [tuple(l.split()[:2]) for l in lines[start:] if len(l.split()) >= 2]
+
+
+def devices():
+    return parse_devices(subprocess.run([ADB, "devices"], capture_output=True, text=True).stdout)
+
+
 def install(apk):
-    devices = subprocess.run([ADB, "devices"], capture_output=True, text=True).stdout.split("\n")[1:]
-    serials = [d.split()[0] for d in devices if d.strip().endswith("device")]
+    """adb install -r on every attached device (the phone and the tablet); returns the device list, so a
+    caller can tell no device from a phone that has not allowed this PC (state unauthorized)."""
+    found = devices()
+    serials = [s for s, state in found if state == "device"]
     if not serials:
-        print("no device attached; skipped install")
-        return
-    for s in serials:                       # every attached device: the phone and the tablet
+        # the old wizard looks for this text; a listed but unusable device (unauthorized) is added after it
+        print("no device attached; skipped install" + "".join(" (%s %s)" % d for d in found))
+    for s in serials:
         run(ADB, "-s", s, "install", "-r", apk)
+    return found

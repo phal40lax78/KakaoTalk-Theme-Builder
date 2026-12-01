@@ -1,0 +1,17 @@
+<UserControl x:Class="KakaoTheme.Gui.AppIcon"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:KakaoTheme.Gui"
+             Width="40" Height="40" AllowDrop="True" Cursor="Hand" ToolTipService.InitialShowDelay="600"
+             DragEnter="Icon_DragOver" DragOver="Icon_DragOver" DragLeave="Icon_DragLeave" Drop="Icon_Drop"
+             MouseLeftButtonUp="Icon_Click" MouseRightButtonUp="Icon_RightClick">
+    <!-- The app icon is a picture slot like any on the phone ("launcher"), but it is the window's, not the phone's: it shows the
+         icon the worker cut (the drawn one while there is no picture). Drop a picture on it, click it to pick or to replace. -->
+    <Grid>
+        <Border x:Name="Rim" CornerRadius="9" BorderThickness="2" BorderBrush="{StaticResource LineStrong}" Background="{StaticResource Page}">
+            <Border.Clip><RectangleGeometry Rect="0,0,40,40" RadiusX="9" RadiusY="9"/></Border.Clip>
+            <Image x:Name="Pic" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Border>
+        <l:ZonePop x:Name="Pop"/>
+    </Grid>
+</UserControl>

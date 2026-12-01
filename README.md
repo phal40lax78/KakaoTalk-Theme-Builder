@@ -1,69 +1,104 @@
-# KakaoTalk theme
+<h1 align="center">KakaoTalk Theme Builder</h1>
+<p align="center">Build KakaoTalk themes for Android on Windows: drop pictures on a phone preview, click to colour, install the APK.</p>
+<p align="center">
+  <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="#command-line">Command line</a> ·
+  <a href="docs/layout.md">Project layout</a> ·
+  <a href="docs/kakao-theme-needs.md">Theme spec</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+<p align="center">
+  <img src="docs/img/home.png" alt="Sample theme: friends list" width="240">
+  <img src="docs/img/chat.png" alt="Sample theme: a chat with drawn bubbles" width="240">
+  <img src="docs/img/lock.png" alt="Sample theme: passcode screen" width="240">
+</p>
+<p align="center"><i>The sample theme (themes/sample) as the builder's preview draws it.</i></p>
 
-A personal KakaoTalk theme in the phone page's dark look.
+KakaoTalk Theme Builder turns a few colours and pictures into a KakaoTalk 26.10 theme: an Android APK, signed and installed over adb. It has two halves: a Windows editor (`gui/ThemeBuilder/`, WPF, Korean with an English toggle) whose phone preview is the editor, and the Python builder behind it (`kakaotheme/`), usable on its own from the command line.
 
-- [docs/kakao-theme-needs.md](docs/kakao-theme-needs.md) lists what the APK must
-  contain: the 61 colours, the bubble shape and every image. It is the
-  current spec.
-- [docs/kakao-theme.md](docs/kakao-theme.md) is the first concept, PHONE CANON. Its
-  colours and bubble shape are superseded by the needs file.
-- [docs/kakao-anomaly.md](docs/kakao-anomaly.md) is a second, light theme after the
-  Anomaly sphere in Arcane season 2. Ground, bubbles, icons and colours
-  designed and built into an APK.
-- [CHANGELOG.md](CHANGELOG.md) what changed, [TESTING.md](TESTING.md) how
-  a change is checked (`python -I tests/check.py quick`),
-  [FUTURE_WORK.md](FUTURE_WORK.md) open problems,
-  [DEFERRED.md](DEFERRED.md) what was knowingly left.
-- `kakaotheme/` is the theme builder: the KakaoTalk 26.10 contract
-  (`contract.py`: colour keys, selectors, XML drawables, image names and
-  sizes, manifest, `MainActivity.java` as the launcher entry) and the
-  generic steps (`manifest.py` loads and checks a theme, `ninepatch.py` cuts
-  the bubbles, `icons.py` cuts the icons, `ground.py`, `resources.py` stages
-  `res/`, `apk.py` builds, signs and installs). It holds no theme values.
-  Needs the Android SDK and the portable JDK in `data/tools/`. Run (from
-  anywhere):
-  `python -I kakaotheme/__main__.py build themes/anomaly [--no-install]`
-  It cuts, stages and builds into `data/build/<theme>/` (`cut/`, `icons/`,
-  `stage/`, `<theme>.apk`, `resources.txt`) and installs over adb when a
-  device is attached.
-- `themes/<name>/` is one theme: `theme.json` (palette, colour map, bubble
-  and icon cut recipes, grounds, signing) and `src/`, the generated source
-  PNGs. `themes/anomaly/` is the anomaly theme. `src/` is kept local and
-  not in the repo: the anomaly art is generated from Arcane frames, so it
-  stays personal. A clone has the recipe, not the art, and cannot build
-  the anomaly theme without its own `src/`.
-- `tools/`
-  - `preview.py` renders the mockups into `data/preview/`.
-  - `anomaly_point.py` draws the generated bubble pane's points out longer and
-    grows a thorn mid-side (`you6_pale_b` to `you8_a`) in `themes/anomaly/src/`.
-  - `anomaly_bubble.py` lays the ground's cell membrane on that pane's rim
-    (`you8_a` to `you8_b`, the one the theme cuts).
-  - `anomaly_ground.py` composites the anomaly grounds (`bg11_c`, `bg11_d`)
-    from the generated `bg12_a` and `bg3_a` into `themes/anomaly/src/`.
-  - `anomaly_preview.py` renders the anomaly theme into `data/preview/anomaly/`
-    on the generated ground image from `themes/anomaly/src/` (needs the
-    build's `cut/` and `icons/` first).
-  - `inspect.py` prints PNG and 9-patch info and the decoded XML of an
-    unpacked APK.
-  - `unzip_split.py` extracts a split APK.
-  - `keys.py` turns an `aapt dump resources` file into colours and drawable
-    names.
-  - `clean.py` removes `data/build/` and every `__pycache__/`.
-- `tests/check.py` runs the checks headless (TESTING.md).
-- `.vscode/tasks.json` holds the Check, Build, Build and install, Preview
-  and Clean tasks.
-- `data/tools/` holds the portable JDK, the signing keystore theme.json
-  names (`anomaly.jks`) and its password beside it (`anomaly.jks.pass`),
-  both made on the first build. Back both up: without them an update
-  cannot install over the theme.
-- `data/history/` holds the superseded generated files (`src/`) and their
-  compare sheets (`preview/`).
-- `data/ref/`
-  - `cq_sera/` holds the 2018 CQ Sera theme APK, unpacked, with its resource
-    dump.
-  - `kakao_simple/` holds KakaoTalk 26.10.1's Simple theme split, pulled
-    from the phone, unpacked, with its resource dump.
-  - `arcane/` holds the Anomaly reference frame and crops and the cog
-    necklace reference for the anomaly theme, plus `ekko_s2e7/`, the Steam
-    Workshop "EKKO - Arcane S2E7" wallpaper preview used as the cavity-wall
-    reference for the ground.
+## Features
+
+- **The phone is the editor**: Apps, Home, Chat and Lock screen pills switch the preview; drop a picture on any element, click one to colour it.
+- **13 colours, 61 keys**: pick the roles or a Light, Dark or From-my-background start set; the builder fills every colour key and warns on hard-to-read pairs.
+- **Bubbles drawn or from your picture**: fill, border, roundness and tail, or a picture of your own with Fine-tune for the stretch band and text box.
+- **Every picture optional**: an empty slot keeps KakaoTalk's own; without a launcher icon one is drawn from the colours.
+- **Tools fetched on first start**: Python with Pillow and numpy, a JDK and the Android build tools go into `data/tools/`; the Android SDK licence is asked, never assumed.
+- **Build and Phone**: the APK lands in `data/build/<id>/`, signed with the theme's own key, so a rebuild updates the installed theme.
+- **One portable folder**: everything the app writes stays in `data/`; `tools/publish.py` packs a self-contained folder and zip to hand out.
+
+<details>
+<summary>More of the sample theme: the app screen and the bubble sheet</summary>
+<p align="center">
+  <img src="docs/img/apps.png" alt="Sample theme: launcher icon on the phone's app screen" width="240">
+  <img src="docs/img/bubbles.png" alt="Sample theme: bubble sheet with stretch bands" width="360">
+</p>
+</details>
+
+## Quick start
+
+Needs Windows and the .NET 10 SDK; to install on a phone, an Android phone with USB debugging on.
+
+```shell
+git clone https://github.com/phal40lax78/KakaoTalk-Theme-Builder
+cd KakaoTalk-Theme-Builder
+dotnet run --project gui/ThemeBuilder -c Release
+```
+
+1. The window opens on a new theme. The "Getting ready" chip fetches the tools; accept the Android licence banner when asked.
+2. Colour and drop pictures on the phone.
+3. Press Build, or Phone to build and install on the attached phone. The first time it says "tap Allow on the phone".
+4. On the phone, open More > Settings > Theme.
+
+In VS Code, the GUI task does the same.
+
+## Command line
+
+Needs Python 3 with Pillow and numpy, the Android SDK (build-tools 33.0.2, platform-tools, android-33-ext4) and a JDK in `data/tools/`. The editor's first start puts them there.
+
+```shell
+python -I kakaotheme/__main__.py build themes/sample --no-install
+python -I kakaotheme/__main__.py install themes/sample
+python -I kakaotheme/__main__.py form preview themes/sample
+```
+
+`build` writes `data/build/sample/` (cut pictures, staged `res/`, `sample.apk`). `install` exits 3 with no phone and 4 when the phone has not allowed this PC. `form preview` draws the five views into `data/preview/sample/`. Every verb (`info`, `slot`, `form`, `serve`) and its output folders: [docs/layout.md](docs/layout.md#commands).
+
+## Themes in this repo
+
+- `themes/sample/`: a form theme (`form.json`, dark preset, no pictures). The one theme a clone can build; the images above are it.
+- `themes/anomaly/`: a light theme after the Anomaly sphere in Arcane season 2, with its own lock screen. Design: [docs/kakao-anomaly.md](docs/kakao-anomaly.md).
+
+> [!NOTE]
+> The anomaly theme's art (`themes/anomaly/src/`) is generated from Arcane frames and stays out of the repo. A clone has its recipe, `theme.json`, but cannot build it without its own `src/`.
+
+## How it works
+
+```text
+form.json -> theme.json -> cut bubbles (9-patch), icons, grounds -> stage res/ -> build, sign -> adb install
+```
+
+`form.json` holds what the editor asks (titles, 13 colour roles, bubble style, pictures) and compiles to `theme.json` (the 61 keys and cut recipes) on each build. `kakaotheme/contract.py` holds KakaoTalk 26.10's contract and no theme values. The editor keeps one resident `serve` worker and holds no theme rules; edits go to a working copy in `data/work/` until Save.
+
+## Documentation
+
+- [docs/layout.md](docs/layout.md): the repo map, every command, the `data/` folders, `tools/`
+- [docs/kakao-theme-needs.md](docs/kakao-theme-needs.md): what the APK must contain (the 61 colours, the bubble shape, every image, the preview's views and zones); the current spec
+- [docs/kakao-anomaly.md](docs/kakao-anomaly.md): the anomaly theme's design
+- [docs/kakao-theme.md](docs/kakao-theme.md): the first concept, PHONE CANON; superseded by the needs file
+- [TESTING.md](TESTING.md): how a change is checked, by tier
+- [CHANGELOG.md](CHANGELOG.md), [FUTURE_WORK.md](FUTURE_WORK.md) (open problems), [DEFERRED.md](DEFERRED.md) (what was knowingly left)
+
+## Development
+
+```shell
+python -I tests/check.py quick
+```
+
+This compiles every script, checks every `theme.json` against the contract, and runs the form, preview, serve and GUI self-tests. It needs no Android SDK or phone. CI runs the same on windows-latest; see [TESTING.md](TESTING.md) for Tier 1 and Tier 2. `.vscode/tasks.json` has Check, Build, Build and install, GUI, Publish, Preview and Clean.
+
+## Licence and credits
+
+- Licence: [MIT](LICENSE), for the code and the docs in this repo.
+- KakaoTalk is a trademark of Kakao Corp. This project is not affiliated with Kakao.
+- The anomaly theme is fan work after Arcane (Riot Games / Fortiche); its art is not distributed.
+- Reference APKs (`data/ref/`) are kept local and never published.

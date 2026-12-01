@@ -5,6 +5,8 @@ data/
 # a theme's source art: generated from third-party frames (Arcane), so it
 # stays personal - local only, never published. theme.json is public.
 themes/*/src/
+# a theme's signing key and its password: the first build makes them
+themes/*/key.jks*
 # Python's bytecode cache
 __pycache__/
 # local Python virtual environments - machine-specific and rebuildable

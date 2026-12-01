@@ -8,7 +8,8 @@
 // The buttons read at a glance: the colour says the reach, the icon the
 // action. Orange writes into data/ on this PC. Teal reaches the phone. Grey
 // builds nothing. $(beaker) checks, $(package) builds an APK,
-// $(device-mobile) installs it, $(eye) renders a preview.
+// $(device-mobile) installs it, $(eye) renders a preview, $(window) opens the
+// GUI, $(rocket) packs it for someone else.
 {
     "version": "2.0.0",
     "tasks": [
@@ -46,6 +47,26 @@
             "presentation": { "reveal": "always", "panel": "shared", "clear": true }
         },
         {
+            "label": "$(window) GUI",
+            "detail": "gui/ThemeBuilder: the one-window editor (the phone preview is the editor: drop pictures on it, click to colour; Build and Install return in a later slice). Builds into data/gui/ first",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["run", "--project", "gui/ThemeBuilder", "-c", "Release"],
+            "options": { "cwd": "${workspaceFolder}", "statusbar": { "color": "#FF7043" } },
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
+            "label": "$(rocket) Publish",
+            "detail": "tools/publish.py: dotnet publish of the GUI plus kakaotheme/ and a read-me, into data/dist/KakaoThemeBuilder/ and its .zip; needs the .NET SDK",
+            "type": "process",
+            "command": "python",
+            "args": ["-I", "-X", "utf8", "tools/publish.py"],
+            "options": { "cwd": "${workspaceFolder}", "statusbar": { "color": "#FF7043" } },
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
             "label": "$(eye) Preview",
             "detail": "tools/anomaly_preview.py renders the anomaly theme into data/preview/anomaly/ on its ground; needs a Build first, for cut/ and icons/",
             "type": "process",
@@ -57,7 +78,7 @@
         },
         {
             "label": "$(trash) Clean",
-            "detail": "NO SOURCE, only build leftovers -> tools/clean.py: data/build/ and every __pycache__/ removed; data/tools/, data/ref/, data/history/ and data/preview/ kept",
+            "detail": "NO SOURCE, only build leftovers -> tools/clean.py: data/build/, data/preview/ and every __pycache__/ removed; data/tools/, data/ref/ and data/history/ kept",
             "type": "process",
             "command": "python",
             "args": ["-I", "tools/clean.py"],

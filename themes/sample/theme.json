@@ -1,0 +1,113 @@
+{
+ "package": "talk.theme.sample",
+ "version": [
+  1,
+  "1.0"
+ ],
+ "title": {
+  "": "Sample",
+  "ko": "샘플"
+ },
+ "palette": {
+  "bg": "#15171C",
+  "chat_bg": "#1B1E24",
+  "card": "#22262E",
+  "pressed": "#2C313B",
+  "line": "#333945",
+  "text": "#E9ECF1",
+  "subtext": "#9AA3B2",
+  "accent": "#6EA0FF",
+  "accent2": "#FFC94D",
+  "on_accent": "#0E1116",
+  "me_text": "#E9ECF1",
+  "you_text": "#E9ECF1",
+  "input_bar": "#1F232A",
+  "me_fill": "#2F4A7A",
+  "me_border": "#4A6BA6",
+  "you_fill": "#262A33",
+  "you_border": "#3A404C",
+  "clear": "#0015171C"
+ },
+ "colors": {
+  "theme_background_color": "bg",
+  "theme_body_cell_color": "bg",
+  "theme_body_secondary_cell_color": "card",
+  "theme_body_cell_pressed_color": "pressed",
+  "theme_body_cell_border_color": "line",
+  "theme_navigationbar_background_color": "bg",
+  "theme_navigationrail_background_color": "bg",
+  "theme_title_color": "text",
+  "theme_title_pressed_color": "text",
+  "theme_paragraph_color": "subtext",
+  "theme_paragraph_pressed_color": "text",
+  "theme_description_color": "subtext",
+  "theme_description_pressed_color": "text",
+  "theme_section_title_color": "accent",
+  "theme_header_cell_color": "bg",
+  "theme_header_color": "text",
+  "thma11y_action_bar_title_font_color": "text",
+  "theme_maintab_cell_color": "bg",
+  "thma11y_main_tab_bar_line_color": "line",
+  "theme_feature_browse_tab_color": "subtext",
+  "theme_feature_browse_tab_focused_color": "text",
+  "theme_feature_primary_color": "accent",
+  "theme_feature_primary_pressed_color": "accent2",
+  "theme_tab_bannerbadge_background_color": "accent",
+  "theme_tab_lightbannerbadge_background_color": "accent2",
+  "theme_chatroom_background_color": "chat_bg",
+  "theme_chatroom_bubble_you_color": "you_text",
+  "theme_chatroom_bubble_me_color": "me_text",
+  "theme_chatroom_unread_count_color": "accent",
+  "theme_chatroom_input_bar_background_color": "input_bar",
+  "theme_chatroom_input_bar_color": "text",
+  "theme_chatroom_input_bar_menu_button_color": "input_bar",
+  "theme_chatroom_input_bar_menu_icon_color": "text",
+  "theme_chatroom_input_bar_send_button_color": "accent",
+  "theme_chatroom_input_bar_send_icon_color": "on_accent",
+  "theme_notification_background_color": "accent",
+  "theme_notification_background_pressed_color": "accent2",
+  "theme_notification_color": "on_accent",
+  "theme_direct_share_background_color": "card",
+  "theme_direct_share_button_color": "pressed",
+  "theme_direct_share_color": "text",
+  "theme_button_background_color": "card",
+  "theme_button_pressed_background_color": "pressed",
+  "theme_button_selected_background_color": "accent",
+  "theme_passcode_background_color": "bg",
+  "theme_passcode_color": "text",
+  "theme_passcode_keypad_background_color": "bg",
+  "theme_passcode_keypad_color": "text",
+  "theme_passcode_keypad_pressed_background_color": "accent",
+  "theme_passcode_keypad_pressed_color": "on_accent",
+  "theme_passcode_pattern_line_color": "accent"
+ },
+ "bubble": {
+  "style": "drawn",
+  "me": {
+   "fill": "me_fill",
+   "border": "me_border"
+  },
+  "you": {
+   "fill": "you_fill",
+   "border": "you_border"
+  },
+  "round": 0.5,
+  "tail": true
+ },
+ "icons": {
+  "muted": "subtext",
+  "launcher": {
+   "drawn": {
+    "plate": "accent",
+    "ink": "on_accent"
+   }
+  }
+ },
+ "grounds": {
+  "anchor": 0.5
+ },
+ "signing": {
+  "keystore": "key.jks",
+  "alias": "sample"
+ }
+}

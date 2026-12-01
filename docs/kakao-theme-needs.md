@@ -184,3 +184,100 @@ everywhere but the header.
   the drawn images carry the shape language.
 - The system status bar.
 - Text colour on badges and on the selected button.
+
+## 6. The preview's views and zones
+
+The preview (`kakaotheme/preview.py`) draws four phone views of a built
+theme: home, chat, lock (the passcode screen) and bubbles. They are the
+editor's surface: each comes with a `<view>.zones.json`, the boxes of
+everything on the phone, written in the same draw pass as the pixels so a
+box cannot drift from what it covers. A zone says which colour role it
+shows, or which picture key a dropped file sets, and what a click does
+(colour it, edit the bubble, go to another view). The full field list is in
+the module docstring of `kakaotheme/preview.py`; it is the one place the
+schema is written down. Not every part of KakaoTalk is on the phone (see
+section 5): only what a theme can change has a zone. Rects are in the
+720x1440 render; `bubbles` is 720x1180.
+
+### Views
+
+| view | what it shows | way in |
+|---|---|---|
+| home | the friends list over the home picture, the tab bar | the Home pill |
+| chat | a chat room: bubbles of both sides, the date pill, the notification bar, the input bar | the Chat pill |
+| lock | the passcode screen: four circles, the keypad, key 5 pressed | the Lock screen pill, or the `<` at the top left of home; its own `<` at the top left leads home |
+| apps | the phone's own app screen: the theme's launcher icon and name (the title in the phone's language); the other apps, the search bar and the dock are blank grey tiles | the Apps pill |
+| bubbles | the bubble sheet with a line at each stretch band and the padding box | Fine-tune only (no zones) |
+
+The apps view shows the app icon where the user meets it, among other
+apps, which are blank grey tiles with no letter or name so that only the
+theme's icon draws the eye. Nothing else on it is the theme's (the wallpaper, the other apps and
+the bars are the phone's), so its one zone is the launcher picture. The
+toolbar's app icon is a second drop zone for the same picture. The titles,
+the version and the id are not edited on the phone: the toolbar's name box
+and Info hold them, and the id is made from the title at the first save.
+The id is the app: it is kept in `form.json` and names the package
+(`talk.theme.<id>`), the key's alias and the build folder, so a renamed or
+copied theme folder is still the same app and its `key.jks` still signs
+it. Only Save As makes a new id, a new package and a new key.
+
+### Where a dropped picture goes
+
+| form key | element | zones |
+|---|---|---|
+| `home` | the base of home (the header, rows and nav go clear over it) | 1 |
+| `chat` | the base of chat | 1 |
+| `anchor` | not a place: a drag on a ground picture wider than 1:2 moves its crop | 0 |
+| `bubble.file` | every bubble, both sides (one picture; the tail is in it) | all bubbles |
+| `tabs.<name>` | the whole 90x96 column of that tab on home, not just the icon | 1 each |
+| `passcode.0` to `3` | the four circles of lock (one picture sets the empty and the checked look) | 1 each |
+| `keypad_back` | the delete key of lock | 1 |
+| `profile` | every avatar: 9 on home, 3 on chat (outlined together) | 12 |
+| `add_friend` | the button at the top right of home | 1 |
+| `launcher` | the toolbar's app icon | not on the phone |
+
+A colour zone is not a drop target: a file dropped on it falls through to
+the zone below. An empty picture slot draws a grey placeholder, and a
+click on it opens the file picker.
+
+### Which element carries which colour
+
+- **bg**: with no home picture, the whole of home (status strip, header,
+  rows, the gap and the nav bar). With one, only the tab bar and the nav
+  bar. Also the lock screen and its keypad.
+- **chat_bg**: the base of chat, seen between the bubbles when there is no
+  chat picture.
+- **card**: the birthday card on home, the date pill on chat.
+- **pressed**: the pressed row on home, the text field's fill on chat.
+- **line**: the row dividers and the tab bar's top line. Both are thin, so
+  a point may miss them by 6 px.
+- **text**: the clock and battery, the titles, the row names, the icons of
+  the bars, the lock prompt and its digits, the nav pill.
+- **subtext**: the status lines, the date, the sender names, the times.
+- **accent**: the section titles, the tab badge, the unread counts, the
+  notification bar, the send button, the pressed key 5.
+- **accent2**: the light "N" badge on the now tab. Its other two keys (the
+  pressed feature colour and the pressed notification) show nowhere.
+- **on_accent**: the text and chevron on the notification bar, the send
+  arrow, the digit on key 5.
+- **me_text**, **you_text**: the text inside the bubbles of that side.
+- **input_bar**: the bar, and the plus button's circle (the same colour,
+  so the circle cannot be seen).
+- **bubble.me_fill**, **me_border**, **you_fill**, **you_border**: the
+  drawn bubbles of that side. They are not roles. A click on a bubble opens
+  the bubble popover, not a colour.
+
+The tab badge's "3" is fixed white, and a muted tab icon is the picture
+tinted with `subtext`: neither has a colour of its own to click. Colours
+that no element on the phone shows (`feature_primary`, the share sheet's
+and the buttons' colours, the lock screen's pattern line) are set from
+their role's row in the colour list only.
+
+### Stacking and clicks
+
+A point goes to the zone with the highest `z`, then the smaller one: 0 the
+ground, 1 cell fills and cards, 2 text and icons, 3 bars, 4 what sits on a
+bar. A drop goes to the highest zone that takes a picture. Zones that show
+one picture (the avatars, the bubbles of one side) share a `group` and are
+outlined together. A colour whose palette name is `clear` (a cell over a
+home picture) records no zone, so a click falls through to the ground.

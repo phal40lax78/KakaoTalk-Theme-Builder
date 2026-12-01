@@ -1,0 +1,121 @@
+<Window x:Class="KakaoTheme.Gui.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:KakaoTheme.Gui"
+        Title="{l:T app_name}" Width="1100" Height="860" MinWidth="820" MinHeight="640"
+        Background="{StaticResource Page}" FontFamily="Segoe UI, Malgun Gothic" FontSize="13"
+        Foreground="{StaticResource Ink}" AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop"
+        PreviewKeyDown="Window_Key" Closing="Window_Closing">
+    <!-- One window: the phone is the editor, with the colour palette beside it. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="58"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- The toolbar: app icon, theme name and menu, the getting-ready chip, Build, Phone, language. -->
+        <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+            <DockPanel Margin="22,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <RadioButton x:Name="KoBtn" GroupName="Lang" Style="{StaticResource Segment}" Content="한국어" Checked="Lang_Checked" Tag="ko"/>
+                    <RadioButton x:Name="EnBtn" GroupName="Lang" Style="{StaticResource Segment}" Content="English" Checked="Lang_Checked" Tag="en"/>
+                </StackPanel>
+                <l:ShipButton x:Name="PhoneBtn" DockPanel.Dock="Right" Margin="0,0,18,0" VerticalAlignment="Center" Click="Phone_Click"/>
+                <l:ShipButton x:Name="BuildBtn" DockPanel.Dock="Right" Margin="0,0,8,0" VerticalAlignment="Center" Click="Build_Click"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <l:AppIcon x:Name="AppIconZone" Margin="0,0,12,0"/>
+                    <Grid>
+                        <TextBox x:Name="NameBox" Width="230" FontSize="14" FontWeight="SemiBold" MaxLength="60" ToolTip="{l:T th_name}"
+                                 TextChanged="Name_Changed" KeyDown="Name_Key" LostKeyboardFocus="Name_Lost"/>
+                        <!-- What the theme is called when its name here is empty (the other language's), so the box is never blank-looking. -->
+                        <TextBlock x:Name="NameHint" Margin="9,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{StaticResource Muted}"
+                                   FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="210"/>
+                    </Grid>
+                    <!-- The unsaved mark is the Save button itself, amber-rimmed: the mark and what clears it sit in one place. -->
+                    <Button x:Name="SaveBtn" Margin="6,0,0,0" Padding="9,5" ToolTip="{l:T th_save_tip}" Click="Save_Click" Visibility="Collapsed"
+                            BorderBrush="{StaticResource Warn}" BorderThickness="1.5" Content="{l:T th_save}"/>
+                    <Button x:Name="MenuBtn" Content="▾" Margin="6,0,0,0" Padding="9,5" ToolTip="{l:T th_menu}" Click="Menu_Click"/>
+                    <Button x:Name="ChipBtn" Margin="14,0,0,0" Padding="0" Height="30" Click="Chip_Click">
+                        <Grid MinWidth="150">
+                            <ProgressBar x:Name="ChipBar" Minimum="0" Maximum="100" BorderThickness="0" Background="Transparent" Foreground="#403D6FE8" IsHitTestVisible="False"/>
+                            <TextBlock x:Name="ChipText" Margin="14,0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Button>
+                    <Button x:Name="ChipRetry" Content="{l:T wait_retry}" Margin="6,0,0,0" Padding="10,5" Visibility="Collapsed" Click="ChipRetry_Click"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- What needs an answer: the Android licence (until agreed), and the question about unsaved changes. -->
+        <StackPanel Grid.Row="1">
+            <Border x:Name="LicenceBar" Background="#FFF4E0" BorderBrush="#F0D9A8" BorderThickness="0,0,0,1" Padding="22,8" Visibility="Collapsed">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{l:T lic_agree}" Style="{StaticResource Primary}" Padding="16,5" Click="Agree_Click"/>
+                    <Button DockPanel.Dock="Right" Content="{l:T req_license_read}" Margin="0,0,8,0" Padding="12,5" Click="Terms_Click"/>
+                    <TextBlock Text="{l:T lic_text}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                </DockPanel>
+            </Border>
+            <Border x:Name="AskBar" Background="{StaticResource AccentSoft}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="22,8" Visibility="Collapsed">
+                <DockPanel>
+                    <Button x:Name="AskCancel" DockPanel.Dock="Right" Content="{l:T ask_cancel}" Padding="14,5" Click="Ask_Click"/>
+                    <Button x:Name="AskDont" DockPanel.Dock="Right" Content="{l:T ask_dont}" Margin="0,0,8,0" Padding="14,5" Click="Ask_Click"/>
+                    <Button x:Name="AskSave" DockPanel.Dock="Right" Content="{l:T ask_save}" Margin="0,0,8,0" Style="{StaticResource Primary}" Padding="16,5" Click="Ask_Click"/>
+                    <TextBlock x:Name="AskText" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                </DockPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Apps (the phone's app screen, where the app icon shows), Home, Chat and Lock. The phone's back icons still lead
+             between home and the lock screen. -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+            <RadioButton x:Name="AppsPill" GroupName="View" Style="{StaticResource Segment}" Tag="apps" Checked="Pill_Checked"/>
+            <RadioButton x:Name="HomePill" GroupName="View" Style="{StaticResource Segment}" Tag="home" Checked="Pill_Checked"/>
+            <RadioButton x:Name="ChatPill" GroupName="View" Style="{StaticResource Segment}" Tag="chat" Checked="Pill_Checked"/>
+            <RadioButton x:Name="LockPill" GroupName="View" Style="{StaticResource Segment}" Tag="lock" Checked="Pill_Checked"/>
+        </StackPanel>
+
+        <Grid Grid.Row="3" Margin="20,12,20,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <!-- Fine-tune (the bubble's guides) opens beside the phone while the bubbles are tuned. -->
+            <l:FineTune x:Name="Fine" Visibility="Collapsed"/>
+            <DockPanel Grid.Column="1" HorizontalAlignment="Center">
+                <TextBlock x:Name="Ghost" DockPanel.Dock="Bottom" Text="{l:T ghost_hint}" Foreground="{StaticResource Muted}"
+                           HorizontalAlignment="Center" Margin="0,8,0,0" Visibility="Collapsed"/>
+                <l:Phone x:Name="PhoneView"/>
+            </DockPanel>
+            <l:Palette x:Name="PaletteView" Grid.Column="2"/>
+        </Grid>
+
+        <Border Grid.Row="4" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" MinHeight="40">
+            <DockPanel Margin="22,8">
+                <Button x:Name="NoticeLink" DockPanel.Dock="Right" Margin="12,0,0,0" Padding="12,4" Visibility="Collapsed" Click="NoticeLink_Click"/>
+                <TextBlock x:Name="NoticeText" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+        </Border>
+
+        <!-- The ready chip's list, the Build / Phone log, and the theme's Info: popovers, built by the code behind. -->
+        <Popup x:Name="ChipPop" PlacementTarget="{Binding ElementName=ChipBtn}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+            <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,4,12,12" Width="380">
+                <StackPanel x:Name="ChipBody"/>
+            </Border>
+        </Popup>
+        <Popup x:Name="LogPop" PlacementTarget="{Binding ElementName=BuildBtn}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+            <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,4,12,12">
+                <TextBox x:Name="LogBox" Width="560" Height="260" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+            </Border>
+        </Popup>
+        <Popup x:Name="InfoPop" PlacementTarget="{Binding ElementName=NameBox}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+            <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,4,12,12" Width="300">
+                <StackPanel x:Name="InfoBody"/>
+            </Border>
+        </Popup>
+    </Grid>
+</Window>
