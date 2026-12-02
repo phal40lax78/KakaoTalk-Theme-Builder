@@ -25,7 +25,11 @@ is `quick`.
            the .NET SDK; no window opens)
   quick    compile, themes, slots, form, preview, serve, gui: what CI runs (Tier 0)
   build    builds every theme's APK into data/build/<name>/, installing nothing (Tier 1: the
-           Android SDK and the JDK in data/tools/, ask first)"""
+           Android SDK and the JDK in data/tools/, ask first)
+  bundle   the Play bundle of a copy of themes/sample in data/test/bundle/ (its build under data/build/
+           is removed after), read back with bundletool (fetched into data/tools/ on first use) and aapt:
+           target SDK 36, validate, the universal APK's resource names equal the plain APK's, a plain
+           build still targets 33 and --target-sdk 34 says 34, 35 refused (Tier 1, ask first)"""
 import contextlib, glob, io, json, os, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -89,6 +93,79 @@ def step_build():
         if r.returncode:
             print("FAIL build %s (exit %d)" % (os.path.basename(d), r.returncode))
             bad += 1
+    return bad
+
+
+def step_bundle():
+    """The Play bundle of a copy of the sample, read back with bundletool and aapt: the target SDK, the
+    universal APK's resource names against the plain APK's, and --target-sdk below Play's floor refused."""
+    import re, shutil, zipfile
+    from kakaotheme import apk, contract
+    main = os.path.join(ROOT, "kakaotheme", "__main__.py")
+    base = os.path.join(ROOT, "data", "test", "bundle")
+    shutil.rmtree(base, ignore_errors=True)
+    copy = os.path.join(base, "bsample")
+    copy_sample(copy)
+    for n in ("key.jks", "key.jks.pass"):   # the sample's own key, if it has built here, has the sample's alias
+        if os.path.isfile(os.path.join(copy, n)):
+            os.remove(os.path.join(copy, n))
+    java = os.path.join(apk.jdk(), "bin", "java.exe")
+    build = os.path.join(apk.DATA, "build", "bsample")
+    aab, plain = os.path.join(build, "bsample.aab"), os.path.join(build, "bsample.apk")
+    bad = 0
+
+    def check(what, ok):
+        nonlocal bad
+        print("%s %s" % ("ok  " if ok else "FAIL", what))
+        bad += not ok
+
+    def cli(*args):
+        return subprocess.run([sys.executable, "-I", main, *args], capture_output=True, text=True).returncode
+
+    def bt(*args):
+        r = subprocess.run([java, "-jar", apk.bundletool(), *args], capture_output=True, text=True)
+        return r.returncode, r.stdout + r.stderr
+
+    def names(path):   # resource names only: ids differ between a bundle's APK and a plain one
+        r = subprocess.run([os.path.join(apk.BT, "aapt.exe"), "dump", "resources", path], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        return set(re.findall(r"spec resource 0x[0-9a-f]+ [\w.]+:(\w+/\w+):", r.stdout))
+
+    def badging(path):
+        r = subprocess.run([os.path.join(apk.BT, "aapt.exe"), "dump", "badging", path], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        return r.stdout
+
+    try:
+        check("bundle: --target-sdk below Play's floor is refused", cli("bundle", copy, "--target-sdk", str(contract.PLAY_TARGET_SDK - 1)) != 0)
+        check("bundle: --target-sdk with no number stops", cli("bundle", copy, "--target-sdk") != 0)
+        check("bundle: builds", cli("bundle", copy) == 0 and os.path.isfile(aab))
+        if not os.path.isfile(aab):
+            return bad
+        code, manifest = bt("dump", "manifest", "--bundle=" + aab)
+        check("bundle: manifest targets %d and has the package" % contract.PLAY_TARGET_SDK,
+              code == 0 and 'android:targetSdkVersion="%d"' % contract.PLAY_TARGET_SDK in manifest and 'package="talk.theme.bsample"' in manifest)
+        check("bundle: bundletool validate", bt("validate", "--bundle=" + aab)[0] == 0)
+        from kakaotheme.manifest import load
+        sign = load(copy)["signing"]
+        apks = os.path.join(base, "universal.apks")
+        code, _ = bt("build-apks", "--bundle=" + aab, "--output=" + apks, "--mode=universal", "--ks=" + sign["keystore"],
+                     "--ks-pass=file:" + sign["keystore"] + ".pass", "--ks-key-alias=" + sign["alias"])
+        check("bundle: bundletool build-apks universal", code == 0 and os.path.isfile(apks))
+        universal = os.path.join(base, "universal")
+        if os.path.isfile(apks):
+            with zipfile.ZipFile(apks) as z:
+                z.extract("universal.apk", universal)
+        check("build: plain build", cli("build", copy, "--no-install") == 0 and os.path.isfile(plain))
+        uni = os.path.join(universal, "universal.apk")
+        if os.path.isfile(plain) and os.path.isfile(uni):
+            a, b = names(uni) - {"xml/splits0"}, names(plain)   # splits0: the one resource bundletool adds
+            check("bundle: universal APK has the plain APK's resource names (%d, bundletool's xml/splits0 aside)" % len(b), bool(b) and a == b)
+            check("build: manifest still targets %d" % contract.TARGET_SDK, "targetSdkVersion:'%d'" % contract.TARGET_SDK in badging(plain))
+            check("build: --target-sdk 34 says 34", cli("build", copy, "--no-install", "--target-sdk", "34") == 0
+                  and "targetSdkVersion:'34'" in badging(plain))
+        else:
+            check("bundle: universal and plain APKs both made", False)
+    finally:
+        shutil.rmtree(build, ignore_errors=True)
     return bad
 
 
@@ -1151,7 +1228,7 @@ def step_gui():
 
 STEPS = {"compile": [step_compile], "themes": [step_themes], "slots": [step_slots], "form": [step_form],
          "preview": [step_preview], "serve": [step_serve], "gui": [step_gui],
-         "quick": [step_compile, step_themes, step_slots, step_form, step_preview, step_serve, step_gui], "build": [step_build]}
+         "quick": [step_compile, step_themes, step_slots, step_form, step_preview, step_serve, step_gui], "build": [step_build], "bundle": [step_bundle]}
 
 
 def main(argv):

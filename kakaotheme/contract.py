@@ -123,10 +123,13 @@ def drawables():
     return out
 
 
+TARGET_SDK = 33        # the sideloaded APK's target: what the phone has run all along
+PLAY_TARGET_SDK = 36   # Google Play's floor for new apps and updates since 2026-08-31; Play raises it each August
+
 MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="%s" android:versionCode="%d" android:versionName="%s">
-    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="33"/>
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="%d"/>
     <uses-permission android:name="com.kakao.talk.v2.theme"/>
     <application android:label="@string/app_name" android:icon="@drawable/icon" android:allowBackup="false">
         <activity android:name=".MainActivity" android:exported="true" android:excludeFromRecents="true"

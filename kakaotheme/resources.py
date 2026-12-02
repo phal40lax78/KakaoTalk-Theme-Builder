@@ -24,12 +24,12 @@ def write(path, text):
         f.write(text)
 
 
-def stage(theme, build, stage_dir):
+def stage(theme, build, stage_dir, target_sdk=contract.TARGET_SDK):
     if os.path.isdir(stage_dir):
         shutil.rmtree(stage_dir)
     res = os.path.join(stage_dir, "res")
     v = theme["version"]
-    write(os.path.join(stage_dir, "AndroidManifest.xml"), contract.MANIFEST % (theme["package"], v[0], escape(v[1], {'"': "&quot;"})))   # an attribute: a version such as 1 & "b" must not break the XML
+    write(os.path.join(stage_dir, "AndroidManifest.xml"), contract.MANIFEST % (theme["package"], v[0], escape(v[1], {'"': "&quot;"}), target_sdk))   # an attribute: a version such as 1 & "b" must not break the XML
     for loc, name in theme["title"].items():
         write(os.path.join(res, "values" + ("-" + loc if loc else ""), "strings.xml"),
               '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">%s</string>\n'

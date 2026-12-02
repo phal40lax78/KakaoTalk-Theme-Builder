@@ -33,7 +33,7 @@ steps:
 - `icons.py` cuts the icons.
 - `ground.py` makes the grounds.
 - `resources.py` stages `res/`.
-- `apk.py` builds, signs and installs.
+- `apk.py` builds, signs and installs, and makes the Play bundle.
 - `slots.py` is the picture slots (`info`, `slot`).
 - `form.py` is the form engine (`form.json` to `theme.json`).
 - `preview.py` draws the phone views.
@@ -136,13 +136,24 @@ Run from anywhere with `python -I kakaotheme/__main__.py <verb> ...`.
 
 ### build
 
-`build <theme dir> [--no-install] [--progress]` needs the Android SDK and
+`build <theme dir> [--no-install] [--progress] [--target-sdk N]` needs the Android SDK and
 the portable JDK in `data/tools/`. It cuts, stages and builds into
 `data/build/<theme>/` (`cut/`, `icons/`, `stage/`, `<theme>.apk`,
 `resources.txt`) and installs over adb when a device is attached, unless
 `--no-install`. `--progress` prints `@step n/6 <name>` before each step.
 A folder with a `form.json` is compiled to `theme.json` first, and the
-build stops on the form's errors.
+build stops on the form's errors. `--target-sdk N` sets the manifest's
+`targetSdkVersion` (default 33, what the phone has run).
+
+### bundle
+
+`bundle <theme dir> [--target-sdk N] [--progress]` makes the Google Play
+upload file, `data/build/<theme>/<theme>.aab`, by the same steps as `build`
+and installs nothing. The target defaults to 36, Google Play's floor since
+2026-08-31 (`contract.PLAY_TARGET_SDK`; Play raises it each August), and a
+lower `N` is refused. The bundle is signed with the theme's own keystore,
+which becomes the Play upload key (Play App Signing keeps the key users'
+phones see). It needs `bundletool`, fetched into `data/tools/` on first use.
 
 ### info and slot
 
@@ -204,7 +215,9 @@ Everything the tools write lives under `data/`, which is git-ignored.
 - `data/test/` holds the checks' own throwaway folders.
 - `data/tools/` holds the portable JDK and what the editor's getting-ready
   chip downloads (`python/`, `android-sdk/`; the builder uses that SDK
-  first and `%LOCALAPPDATA%/Android/Sdk` only when it is missing).
+  first and `%LOCALAPPDATA%/Android/Sdk` only when it is missing), and
+  `bundletool-all-1.18.3.jar`, which `bundle` fetches on first use and
+  checks against a pinned SHA-256.
   - A form theme keeps its keystore in its own folder (`key.jks`,
     git-ignored).
   - `data/tools/` also holds the signing keystore the anomaly theme.json

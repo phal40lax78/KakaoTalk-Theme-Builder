@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.2 — A bundle for Google Play
+
+- **A bundle for Google Play.** `bundle <theme dir>` makes
+  `data/build/<name>/<name>.aab`, the upload file Play takes, targeting
+  Android 36 (Play's floor since 2026-08-31). It is signed with the
+  theme's own key, which becomes the Play upload key; with Play App
+  Signing on, Play re-signs what users download. The first run fetches
+  `bundletool` into `data/tools/`.
+- **`--target-sdk N` for `build` and `bundle`.** `build` still targets 33
+  by default; `bundle` refuses anything below 36.
+
 ## 0.2.1 — A new theme looks like KakaoTalk's own
 
 - **A new theme starts as KakaoTalk's own.** Before anything is changed,

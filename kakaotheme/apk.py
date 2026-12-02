@@ -6,7 +6,10 @@ Steps: aapt2 compile + link against the SDK's android.jar, javac + d8 for MainAc
   zipalign, apksigner with a keystore made on first run (the manifest's `signing`; its password
   in <keystore>.pass, see password_file),
   aapt dump resources into <build>/resources.txt, adb install -r when a device is attached.
-Reads <build>/stage/ (resources.py); writes <build>/stage/build/ and <build>/<theme name>.apk."""
+bundle() makes the Google Play upload file instead: aapt2 link --proto-format, the same dex, a base module
+  zipped by hand, bundletool build-bundle (the jar fetched into data/tools/ on first use, SHA-256 checked),
+  jarsigner with the same keystore.
+Reads <build>/stage/ (resources.py); writes <build>/stage/build/ and <build>/<theme name>.apk or .aab."""
 import glob, os, subprocess, sys
 from . import contract
 
@@ -48,18 +51,17 @@ def password_file(keystore):
     return pw
 
 
-def build(theme, stage_dir, apk):
-    pkg = theme["package"]
-    sign = theme["signing"]
-    java = os.path.join(jdk(), "bin")
-    out = os.path.join(stage_dir, "build")
-    os.makedirs(out)
-    env = dict(os.environ, JAVA_HOME=jdk(), PATH=java + os.pathsep + os.environ["PATH"])
+def _compile_link(stage_dir, out, linked, *flags):
+    """aapt2 compile of the staged res/ and link into `linked`, the R.java beside it in `out`; `flags` are
+    link's own (--proto-format for a bundle)."""
     compiled = os.path.join(out, "res.zip")
     run(os.path.join(BT, "aapt2.exe"), "compile", "--dir", os.path.join(stage_dir, "res"), "-o", compiled)
-    unsigned = os.path.join(out, "unsigned.apk")
-    run(os.path.join(BT, "aapt2.exe"), "link", "-o", unsigned, "-I", ANDROID_JAR,
-        "--manifest", os.path.join(stage_dir, "AndroidManifest.xml"), "--java", out, compiled)
+    run(os.path.join(BT, "aapt2.exe"), "link", "-o", linked, "-I", ANDROID_JAR,
+        "--manifest", os.path.join(stage_dir, "AndroidManifest.xml"), "--java", out, *flags, compiled)
+
+
+def _dex(pkg, out, java, env):
+    """MainActivity.java and R.java compiled to <out>/classes.dex."""
     src = os.path.join(out, "MainActivity.java")
     with open(src, "w", encoding="utf-8", newline="") as f:
         f.write(contract.activity_source(pkg))
@@ -71,18 +73,98 @@ def build(theme, stage_dir, apk):
     run(os.path.join(java, "java.exe"), "-cp", os.path.join(BT, "lib", "d8.jar"), "com.android.tools.r8.D8",
         "--release", "--min-api", "21", "--lib", ANDROID_JAR, "--output", out,
         *glob.glob(os.path.join(classes, *pkg.split("."), "*.class")), env=env)
-    run(os.path.join(java, "jar.exe"), "--update", "--file", unsigned, "-C", out, "classes.dex", env=env)
-    aligned = os.path.join(out, "aligned.apk")
-    run(os.path.join(BT, "zipalign.exe"), "-f", "-p", "4", unsigned, aligned)
+
+
+def _keystore(theme, java, env):
+    """The keystore's password file, the keystore made first when it is missing."""
+    sign = theme["signing"]
     pw = password_file(sign["keystore"])
     if not os.path.isfile(sign["keystore"]):
         run(os.path.join(java, "keytool.exe"), "-genkeypair", "-keystore", sign["keystore"],
             "-storepass:file", pw, "-alias", sign["alias"], "-keyalg", "RSA", "-keysize", "2048",
             "-validity", "10000", "-dname", "CN=%s theme" % theme["name"], env=env)
+    return pw
+
+
+def build(theme, stage_dir, apk):
+    pkg = theme["package"]
+    sign = theme["signing"]
+    java = os.path.join(jdk(), "bin")
+    out = os.path.join(stage_dir, "build")
+    os.makedirs(out)
+    env = dict(os.environ, JAVA_HOME=jdk(), PATH=java + os.pathsep + os.environ["PATH"])
+    unsigned = os.path.join(out, "unsigned.apk")
+    _compile_link(stage_dir, out, unsigned)
+    _dex(pkg, out, java, env)
+    run(os.path.join(java, "jar.exe"), "--update", "--file", unsigned, "-C", out, "classes.dex", env=env)
+    aligned = os.path.join(out, "aligned.apk")
+    run(os.path.join(BT, "zipalign.exe"), "-f", "-p", "4", unsigned, aligned)
+    pw = _keystore(theme, java, env)
     run(os.path.join(BT, "apksigner.bat"), "sign", "--ks", sign["keystore"], "--ks-pass", "file:" + pw,
         "--ks-key-alias", sign["alias"], "--out", apk, aligned, env=env)
     run(os.path.join(BT, "apksigner.bat"), "verify", "--print-certs", apk, env=env)
     print(apk, os.path.getsize(apk) // 1024, "KB")
+
+
+BUNDLETOOL = "bundletool-all-1.18.3.jar"
+BUNDLETOOL_SHA256 = "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
+
+
+def bundletool():
+    """Path of the bundletool jar in data/tools/, fetched on first use from its GitHub release and
+    refused when its SHA-256 is not the pinned one."""
+    path = os.path.join(DATA, "tools", BUNDLETOOL)
+    if not os.path.isfile(path):
+        import hashlib, urllib.request
+        url = "https://github.com/google/bundletool/releases/download/1.18.3/" + BUNDLETOOL
+        print("fetching", url)
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "kakaotheme-builder"})) as r:
+            data = r.read()
+        if hashlib.sha256(data).hexdigest() != BUNDLETOOL_SHA256:
+            sys.exit("%s does not match its SHA-256; not saved" % BUNDLETOOL)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".part", "wb") as f:   # renamed only when whole: a cut-off write is never taken as the jar
+            f.write(data)
+        os.replace(path + ".part", path)
+    return path
+
+
+def bundle(theme, stage_dir, aab):
+    """The Play upload file: the theme as an Android App Bundle, signed with the theme's own key (which
+    becomes the Play upload key; Play App Signing re-signs what users get). aapt2 links to proto format,
+    which bundletool wants as the base module: the manifest under manifest/, the dex under dex/, what
+    aapt2 wrote besides res/ and resources.pb under root/."""
+    import zipfile
+    pkg = theme["package"]
+    sign = theme["signing"]
+    java = os.path.join(jdk(), "bin")
+    out = os.path.join(stage_dir, "build")
+    os.makedirs(out)
+    env = dict(os.environ, JAVA_HOME=jdk(), PATH=java + os.pathsep + os.environ["PATH"])
+    proto = os.path.join(out, "proto.apk")
+    _compile_link(stage_dir, out, proto, "--proto-format")
+    _dex(pkg, out, java, env)
+    base = os.path.join(out, "base.zip")
+    with zipfile.ZipFile(proto) as src, zipfile.ZipFile(base, "w", zipfile.ZIP_DEFLATED) as dst:
+        for name in src.namelist():
+            if name.endswith("/"):
+                continue
+            where = ("manifest/AndroidManifest.xml" if name == "AndroidManifest.xml" else
+                     name if name == "resources.pb" or name.startswith("res/") else "root/" + name)
+            dst.writestr(where, src.read(name))
+        dst.write(os.path.join(out, "classes.dex"), "dex/classes.dex")
+    if os.path.isfile(aab):
+        os.remove(aab)
+    run(os.path.join(java, "java.exe"), "-jar", bundletool(), "build-bundle", "--modules=" + base,
+        "--output=" + aab, env=env)
+    pw = _keystore(theme, java, env)
+    run(os.path.join(java, "jarsigner.exe"), "-keystore", sign["keystore"], "-storepass:file", pw,
+        "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256", aab, sign["alias"], env=env)
+    # jarsigner -verify exits 0 on an unsigned jar too; only its "jar verified." line says it is signed
+    v = subprocess.run([os.path.join(java, "jarsigner.exe"), "-verify", aab], capture_output=True, text=True, env=env)
+    if v.returncode or "jar verified." not in v.stdout:
+        sys.exit("jarsigner did not verify %s:\n%s%s" % (aab, v.stdout, v.stderr))
+    print(aab, os.path.getsize(aab) // 1024, "KB")
 
 
 def dump_resources(apk, path):
