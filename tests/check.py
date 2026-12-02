@@ -174,7 +174,7 @@ def step_form():
     import datetime, json, shutil, time
     import numpy as np
     from PIL import Image, ImageDraw
-    from kakaotheme import __main__ as app, apk, contract, form, icons, ninepatch, resources
+    from kakaotheme import __main__ as app, apk, contract, form, icons, ninepatch, preview, resources
     from kakaotheme.ground import ground
     from kakaotheme.manifest import load
     main = os.path.join(ROOT, "kakaotheme", "__main__.py")
@@ -247,6 +247,42 @@ def step_form():
     def theme():
         with open(os.path.join(d, "theme.json"), encoding="utf-8") as f:
             return json.load(f)
+    # -- a new theme is KakaoTalk's own light theme: every key its exact colour, no warning, no error
+    def resolved(th):   # contract key -> "#AARRGGBB" through the palette
+        out = {}
+        for k_ in contract.COLOR_KEYS:
+            h = th["palette"][th["colors"][k_]][1:]
+            out[k_] = "#" + (h if len(h) == 8 else "FF" + h)
+        return out
+    want_keys = {k_: "#" + (v[1:] if len(v) == 9 else "FF" + v[1:]) for k_, v in form.KAKAO_KEYS.items()}
+    s0 = form.state(d)
+    check("new form compiles with no error and no warning (the yellow accent on white is Kakao's own)",
+          s0["ok"] and not s0["errors"] and not s0["warnings"])
+    check("new form: every colour key is KakaoTalk's exact value", resolved(theme()) == want_keys)
+    check("new form: a drawn bubble, round, with a tail, border = fill", s0["form"]["bubble"]["style"] == "drawn"
+          and s0["form"]["bubble"]["round"] == form.KAKAO_ROUND == 1.0 and s0["form"]["bubble"]["tail"] is True
+          and s0["form"]["bubble"]["me_border"] == s0["form"]["bubble"]["me_fill"]
+          and s0["form"]["bubble"]["you_border"] == s0["form"]["bubble"]["you_fill"])
+    cli("set", d, "colors.accent", '"#112233"')
+    got = resolved(theme())
+    check("changing a role recolours all its keys and only those",
+          all(got[k_] == "#FF112233" for k_, r_ in form.ROLE_OF.items() if r_ == "accent")
+          and all(got[k_] == want_keys[k_] for k_, r_ in form.ROLE_OF.items() if r_ != "accent")
+          and theme()["colors"]["theme_title_color"] == "text@title_color"
+          and theme()["colors"]["theme_section_title_color"] == "accent")
+    cli("set", d, "colors.accent", '"#FEE500"')
+    check("setting the role back to Kakao's colour gives the exact keys again", resolved(theme()) == want_keys)
+    kp = form.new(os.path.join(base, "themes"), "kprev", "Kprev")["dir"]
+    try:
+        zr = form.preview(kp)   # a new form's zones name the form's roles, never a palette entry such as accent@title_color
+        roles = set()
+        for v_ in preview.VIEWS:
+            with open(os.path.join(apk.DATA, "preview", "kprev", v_ + ".zones.json"), encoding="utf-8") as fh:
+                roles |= {z["role"] for z in json.load(fh)["zones"] if z["role"]}
+        check("a new form's preview zones carry roles without @", zr["ok"] and roles and not any("@" in r_ for r_ in roles))
+    finally:
+        shutil.rmtree(os.path.join(apk.DATA, "preview", "kprev"), ignore_errors=True)
+    cli("preset", d, "light")   # the checks below read the light preset's roles, not Kakao's exact keys
     t = theme()
     c = t["colors"]
     check("colours cover the contract", list(c) == list(contract.COLOR_KEYS))
@@ -326,14 +362,16 @@ def step_form():
         cut_to(d, out)
         meta = json.load(open(os.path.join(cut, "cut.json")))
         m1, m2 = meta[contract.BUBBLE_FILES[0]], meta[contract.BUBBLE_FILES[1]]
-        check("drawn bubble cut round=%s tail=%s" % (rnd, tail), nine_ok(cut) and m1["pad"]["b"] == (33 if tail else 21)
-              and m2["pad"]["b"] == 21 and m2["size"] == [120, 100] and m1["size"] == [120, 112 if tail else 100])
+        y1 = meta[contract.BUBBLE_FILES[2]]
+        check("drawn bubble cut round=%s tail=%s" % (rnd, tail), nine_ok(cut) and m1["pad"]["b"] == m2["pad"]["b"] == 21
+              and m1["pad"]["r"] == m2["pad"]["r"] == y1["pad"]["l"] == (38 if tail else 30) and y1["pad"]["r"] == 30
+              and m1["size"] == m2["size"] == y1["size"] == [128 if tail else 120, 100])
     cli("set", d, "bubble.tail", "true")
     cut_to(d, out)
     me, you = [np.array(Image.open(os.path.join(cut, contract.BUBBLE_FILES[i] + ".png"))) for i in (0, 2)]
-    check("drawn bubble: fill, border, tail on the outer corner", tuple(me[50, 60]) == (0x2F, 0x4A, 0x7A, 255)
-          and abs(me[50, 2, :3].astype(int) - (0x4A, 0x6B, 0xA6)).max() < 8 and me[-1, 117, 3] > 0 and me[-1, 2, 3] == 0 and you[-1, 2, 3] > 0
-          and you[-1, 117, 3] == 0)
+    check("drawn bubble: fill, border, tail at the top outer corner", tuple(me[50, 60]) == (0x2F, 0x4A, 0x7A, 255)
+          and abs(me[50, 2, :3].astype(int) - (0x4A, 0x6B, 0xA6)).max() < 8 and me[4, 125, 3] > 0 and me[4, 2, 3] == 0
+          and me[-1, 125, 3] == 0 and you[4, 2, 3] > 0 and you[4, 125, 3] == 0 and you[-1, 2, 3] == 0)
 
     # two tab icons, no launcher, nothing else: only those are shipped and the launcher is drawn
     cli("put", d, "tabs.friends", emb)
@@ -525,19 +563,20 @@ def ref_erode(a, p):
     return out
 
 
-def ref_draw_pane(fill, border, left, radius, tail):
-    """ninepatch.draw_pane as it was (float blend, reference erode), for the same proof."""
+def ref_draw_pane(fill, border, left, radius, tail, room=0):
+    """ninepatch.draw_pane as it was (float blend, reference erode), for the same proof. Its shape follows
+    draw_pane's (the tail and room); only the blend and the erode are the old ones."""
     import numpy as np
     from PIL import Image, ImageDraw
     from kakaotheme import ninepatch as n
-    w, bh = n.BODY
-    h = bh + (12 if tail else 0)
+    bw, h = n.BODY
+    w, x0 = bw + room, (room if left else 0)
     m, k = n.MARGIN, n.SS
     mask = Image.new("L", ((w + 2 * m) * k, (h + 2 * m) * k), 0)
     d = ImageDraw.Draw(mask)
-    d.rounded_rectangle([m * k, m * k, (m + w) * k - 1, (m + bh) * k - 1], radius=radius * k, fill=255)
+    d.rounded_rectangle([(m + x0) * k, m * k, (m + x0 + bw) * k - 1, (m + h) * k - 1], radius=radius * k, fill=255)
     if tail:
-        d.polygon([((m + (x if left else w - x)) * k, (m + y) * k) for x, y in n.TAIL], fill=255)
+        d.polygon([((m + x0 + (x if left else bw - x)) * k, (m + y) * k) for x, y in n.TAIL], fill=255)
     outer = np.array(mask)
     inner = ref_erode(outer, n.BORDER * k)
     ai = (inner / 255.0)[..., None]
@@ -580,8 +619,8 @@ def step_preview():
         for left, tail in ((True, True), (False, True), (True, False)):
             for fill, border in (((47, 74, 122), (74, 107, 166)), ((255, 255, 255), (221, 225, 231))):
                 check("draw_pane r=%d left=%s tail=%s is bit-identical" % (rad, left, tail),
-                      np.array_equal(np.array(ninepatch.draw_pane(fill, border, left, rad, tail)),
-                                     np.array(ref_draw_pane(fill, border, left, rad, tail))))
+                      np.array_equal(np.array(ninepatch.draw_pane(fill, border, left, rad, tail, 8)),
+                                     np.array(ref_draw_pane(fill, border, left, rad, tail, 8))))
 
     # -- form.save compiles once
     d0 = form.new(os.path.join(base, "themes"), "pvsave", "Save")["dir"]
@@ -607,6 +646,7 @@ def step_preview():
     bub = png("bubble.png", 200, 140, lambda dr: dr.rounded_rectangle([10, 10, 189, 129], 30, fill=(120, 160, 250, 255),
                                                                       outline=(40, 60, 120, 255), width=4))
     dh = form.new(os.path.join(base, "themes"), "pvhome", "Home")["dir"]
+    form.preset(dh, "light")   # the zone checks below read a role's colour off the pixels; Kakao's exact keys differ per key
     for key, f in (("home", home), ("tabs.friends", emb), ("passcode.0", emb), ("keypad_back", emb), ("add_friend", emb),
                    ("profile", emb), ("bubble.file", bub)):
         form.put_image(dh, key, f)
@@ -666,7 +706,9 @@ def step_preview():
                   {z["key"] for z in allz if z["key"]} == set(form.IMAGE_KEYS))
             check("%s: the apps view has only the launcher's zone" % name,
                   [(z["kind"], z["key"]) for z in zones["apps"]] == [("picture", "launcher")])
-            check("%s: every colour role has a zone" % name, {z["role"] for z in allz} >= set(form.ROLES))
+            # accent2's keys show nowhere on these views: the tab badges it was once drawn on are KakaoTalk's own red
+            check("%s: every colour role but accent2 has a zone" % name,
+                  {z["role"] for z in allz} >= set(form.ROLES) - {"accent2"})
             check("%s: the back icons lead home <-> lock" % name,
                   [z["to"] for z in zones["home"] if z["kind"] == "nav"] == ["lock"]
                   and [z["to"] for z in zones["lock"] if z["kind"] == "nav"] == ["home"])

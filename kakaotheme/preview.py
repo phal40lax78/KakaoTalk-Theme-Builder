@@ -4,7 +4,8 @@ render(theme, build_dir, out_dir) reads <build_dir>/cut/ (cut.json + the four bu
 home (friends list), chat (chat room), lock (passcode screen), apps (the phone's app screen with the
 theme's launcher icon and name among other apps) and bubbles (each side at small, wide and tall sizes,
 with the stretch bands and the padding box drawn), each a <view>.png and a <view>.zones.json.
-It returns {view: png path} plus "launcher": the cut launcher PNG, when there is one. An icon that was not shipped is KakaoTalk's own: drawn as a grey placeholder glyph.
+It returns {view: png path} plus "launcher": the cut launcher PNG, when there is one. A picture that was not shipped is KakaoTalk's own: the tab icons, the default avatar, the
+passcode slots, the add-friend and the keypad's delete glyph are drawn to look like it (Preview.own); any other is a grey placeholder glyph.
 Needs only Pillow (it ships in kakaotheme/ alone); fonts: Malgun Gothic, else Pillow's.
 Bubbles are stretched the way Android stretches a 9-patch: fixed cells copied, stretch bands scaled.
 
@@ -15,7 +16,8 @@ maps each colour role the zones use to its hex. A zone is
   kind   ground (the base of home/chat: drop a picture, or colour it), picture (drop a picture),
          color (click for the role's colour), bubble (drop sets the bubble picture, click edits it),
          nav (click goes to the view named in `to`)
-  role   the compiled palette name of the colour (color, ground), else null
+  role   the form's colour role of the colour (color, ground), else null: the palette name up to any "@"
+         ("accent@section_title", a key still on KakaoTalk's own value, is the role "accent")
   key    the form image key a dropped file sets (ground, picture, bubble), else null
   shape  rect | round | circle, with the corner radius `r` for round; rect is [x0, y0, x1, y1] in view px
   z      0 ground; 1 cell fills and cards; 2 text and icons; 3 bars; 4 what sits on a bar (tab icons,
@@ -29,7 +31,7 @@ maps each colour role the zones use to its hex. A zone is
   solid  the zone's rect is one flat fill of its role, so its centre pixel is that role's colour
 A colour whose palette name is "clear" (a cell over a home picture) records no zone: a click falls
 through to the ground below it."""
-import json, os
+import json, os, re
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 from . import contract
 from .ground import cover, crop
@@ -184,6 +186,161 @@ def placeholder(cv, x, y, w, h):
     cv.oval(x + w / 2, y + h / 2, min(w, h) * .09, GREY + (200,))
 
 
+# ---------------------------------------------------------------- KakaoTalk's own pictures
+# What a slot shows while the theme leaves it empty is what KakaoTalk 26.10.2 itself shows. Drawn here at run
+# time from shapes (no file of KakaoTalk's is read or shipped); the measures come from its default theme.
+TAB_OFF, TAB_ON = (186, 188, 191), (47, 54, 62)   # the tab icon fills: #BABCBF, focused #2F363E
+# The tabs' count and "N" badges: KakaoTalk draws them in the badge colour of its own settings (red by default,
+# #FF462B on the phone), under any theme; no theme key reaches them (theme_tab_bannerbadge_background_color
+# paints the tooltip over the tab bar, the light one shows nowhere).
+TAB_BADGE = (255, 70, 43, 255)
+PROFILE_TEAL = ((0x83, 0xDF, 0xD8), (0x59, 0xCD, 0xC6))   # the default avatar's square: a vertical gradient
+# the default avatar's white figure on its 120 x 120 viewport: the shoulders, and the head (a circle)
+PROFILE_BODY = ("M39.36,85.28C42.55,86.31 49.59,87 60,87C70.41,87 75.73,86.63 79.87,85.28C84.01,83.93 85.9,80.83 84.59,77.5"
+                "C82.43,71.98 76.45,65.43 59.78,65.43C43.11,65.43 37.56,72.02 35.4,77.53C34.09,80.86 36.17,84.25 39.36,85.28Z")
+PROFILE_HEAD = (59.79, 47.32, 14.41)   # centre x, y, radius
+# the friends tab: shoulders and head on a 28 x 28 viewport; the chats tab: one bubble with its tail
+TAB_BODY = ("M6.296,23.493C7.487,23.881 10.115,24.14 14.001,24.14C17.886,24.14 19.87,23.999 21.417,23.493C22.965,22.987 23.667,21.821 "
+            "23.179,20.57C22.372,18.5 20.143,16.041 13.92,16.041C7.698,16.041 5.625,18.513 4.818,20.584C4.33,21.834 5.106,23.106 "
+            "6.296,23.493Z")
+TAB_BUBBLE = ("M14.001,3.803C19.553,3.803 24.083,7.707 24.083,12.585C24.083,17.452 19.553,21.356 14.001,21.356C13.464,21.356 "
+              "12.937,21.326 12.421,21.256L12.341,21.241L9.591,23.285C8.71,23.939 7.459,23.314 7.453,22.217L7.436,19.247L7.415,19.23"
+              "C4.961,17.462 3.957,15.803 3.918,12.773V12.575C3.918,7.707 8.448,3.803 14.001,3.803Z")
+
+
+def path_polys(d, steps=14):
+    """The contours of a path of absolute M L H V C Z commands (Android vector data), curves cut into short lines."""
+    out, cur, pos = [], [], (0.0, 0.0)
+    for cmd, args in re.findall(r"([MLHVCZ])([^MLHVCZ]*)", d):
+        v = [float(x) for x in re.findall(r"-?\d*\.?\d+", args)]
+        if cmd == "Z":
+            if cur:
+                out.append(cur)
+            cur = []
+        elif cmd in "ML":
+            for i in range(0, len(v), 2):
+                pos = (v[i], v[i + 1])
+                if cmd == "M" and i == 0:
+                    cur = []
+                cur.append(pos)
+        elif cmd == "H":
+            pos = (v[0], pos[1])
+            cur.append(pos)
+        elif cmd == "V":
+            pos = (pos[0], v[0])
+            cur.append(pos)
+        else:
+            for i in range(0, len(v), 6):
+                (x0, y0), (x1, y1), (x2, y2), (x3, y3) = pos, v[i:i + 2], v[i + 2:i + 4], v[i + 4:i + 6]
+                for j in range(1, steps + 1):
+                    t = j / steps
+                    a, b, c, e = (1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t ** 3
+                    cur.append((a * x0 + b * x1 + c * x2 + e * x3, a * y0 + b * y1 + c * y2 + e * y3))
+                pos = (x3, y3)
+    return out
+
+
+def shape_mask(w, h, vw, vh, fn, over=4):
+    """A w x h px mask (L) of what fn paints: fn(d, P, k) draws with 255 (0 cuts a hole) on a vw x vh viewport laid
+    centred and uniformly scaled in the mask; P maps a viewport point to px and k is px per unit. Drawn at `over` x."""
+    k = min(w / vw, h / vh) * over
+    ox, oy = (w * over - vw * k) / 2, (h * over - vh * k) / 2
+    im = Image.new("L", (w * over, h * over), 0)
+    fn(ImageDraw.Draw(im), lambda x, y: (ox + x * k, oy + y * k), k)
+    return im.resize((w, h), Image.LANCZOS)
+
+
+def tint(mask, c):
+    """The mask as a picture of colour c (rgba): c's alpha scales the mask."""
+    im = Image.new("RGBA", mask.size, c[:3] + (0,))
+    im.putalpha(mask.point(lambda v: v * c[3] // 255))
+    return im
+
+
+def _poly(d, P, pts, fill=255):
+    d.polygon([P(x, y) for x, y in pts], fill=fill)
+
+
+def _disc(d, P, cx, cy, r, fill=255):
+    d.ellipse([P(cx - r, cy - r), P(cx + r, cy + r)], fill=fill)
+
+
+def _tab_friends(d, P, k):
+    for poly in path_polys(TAB_BODY):
+        _poly(d, P, poly)
+    _disc(d, P, 13.922, 9.238, 5.378)
+
+
+def _tab_chats(d, P, k):
+    for poly in path_polys(TAB_BUBBLE):
+        _poly(d, P, poly)
+
+
+def _tab_now(d, P, k):   # a bubble with a play triangle cut out of it
+    _tab_chats(d, P, k)
+    _poly(d, P, [(11.5, 8.8), (11.5, 16.4), (17.9, 12.6)], 0)
+
+
+def _tab_shopping(d, P, k):   # a bag: the body and the handle's arch
+    d.rounded_rectangle([P(4.6, 9.7), P(23.4, 23.9)], round(3 * k), fill=255)
+    d.arc([P(9.3, 4.2), P(18.7, 15)], 180, 360, fill=255, width=round(2.6 * k))
+
+
+def _tab_more(d, P, k):
+    for x in (5.0, 14.0, 22.9):
+        _disc(d, P, x, 14.0, 2.9)
+
+
+def _tab_call(d, P, k):   # a handset: a thick bow with a blunt earpiece and mouthpiece at its ends
+    (x0, y0), (x1, y1), (x2, y2) = (7.4, 7.0), (10.0, 18.0), (21.0, 20.6)
+    pts = [((1 - t) ** 2 * x0 + 2 * (1 - t) * t * x1 + t * t * x2, (1 - t) ** 2 * y0 + 2 * (1 - t) * t * y1 + t * t * y2)
+           for t in (i / 30 for i in range(31))]
+    d.line([P(x, y) for x, y in pts], fill=255, width=round(6.2 * k), joint="curve")
+    for cx, cy in ((x0, y0), (x2, y2)):   # the earpiece and the mouthpiece: blunt, wider than the bow
+        _disc(d, P, cx, cy, 3.9)
+
+
+def _tab_local(d, P, k):   # a map pin with a hole
+    _disc(d, P, 14, 11.9, 9.5)
+    _poly(d, P, [(5.9, 16.6), (14, 25.6), (22.1, 16.6)])
+    _disc(d, P, 14, 11.6, 3.3, 0)
+
+
+def _tab_piccoma(d, P, k):   # an open book
+    d.rounded_rectangle([P(4.2, 5.2), P(23.8, 22.8)], round(3 * k), fill=255)
+    d.rectangle([P(13.2, 4.8), P(14.8, 23.2)], fill=0)
+
+
+def _bell_off(d, P, k):   # the muted-chat mark: a bell with a slash, a gap cut beside the slash
+    d.rounded_rectangle([P(6, 3), P(18, 17)], round(6 * k), fill=255)   # dome
+    _poly(d, P, [(5, 15), (19, 15), (20, 17.5), (4, 17.5)])            # flare
+    d.pieslice([P(9.5, 16.5), P(14.5, 21.5)], 0, 180, fill=255)        # clapper
+    d.line([P(5.5, 22), P(21.5, 5)], fill=0, width=round(5 * k))       # the gap
+    d.line([P(4.2, 20.8), P(20.2, 3.8)], fill=255, width=round(2.2 * k))   # the slash
+
+
+TAB_GLYPH = {"friends": _tab_friends, "chats": _tab_chats, "now": _tab_now, "shopping": _tab_shopping, "more": _tab_more,
+             "call": _tab_call, "local": _tab_local, "piccoma": _tab_piccoma}
+
+
+def profile_image(n):
+    """KakaoTalk's default avatar, n px square (RGBA): the teal square (white under it at 20 %, a further 8 % white over it)
+    with the white figure fading from 75 % to 50 % opaque down its height."""
+    top, bottom = (Image.new("RGB", (n, n), c) for c in PROFILE_TEAL)
+    im = Image.blend(Image.new("RGB", (n, n), (255, 255, 255)), Image.composite(bottom, top, Image.linear_gradient("L").resize((n, n))), .8)
+    im = Image.blend(im, Image.new("RGB", (n, n), (255, 255, 255)), .08)
+
+    def figure(d, P, k):
+        for poly in path_polys(PROFILE_BODY):
+            _poly(d, P, poly)
+        _disc(d, P, *PROFILE_HEAD)
+
+    ramp = Image.new("L", (1, n))   # the figure's alpha by row: #BF at y 33 to #7F at y 87 of 120, held beyond
+    ramp.putdata([round(191 + (127 - 191) * min(1, max(0, (y / n * 120 - 33) / 54))) for y in range(n)])
+    im.paste((255, 255, 255), mask=ImageChops.multiply(shape_mask(n, n, 120, 120, figure), ramp.resize((n, n))))
+    return im.convert("RGBA")
+
+
 def segments(total, bands):
     """[(start, end, stretch?)] over 0..total from the stretch bands."""
     out, pos = [], 0
@@ -246,15 +403,16 @@ class Preview:
         cv = Canvas(W, H, s.solid(color_key), view)
         if g is not None:
             cv.ground(g)
-        cv.zone("ground", "ground", (0, 0, W, H), 0, key=key, role=s.cols[color_key], state=state, pan=pan)
+        cv.zone("ground", "ground", (0, 0, W, H), 0, key=key, role=s.cols[color_key].split("@")[0], state=state, pan=pan)
         return cv
 
     def mark(s, cv, rect, key, z, slop=0, solid=False, shape="rect", r=0, id=None):
-        """Records the zone of an element painted with contract colour `key`: its role is the palette name.
+        """Records the zone of an element painted with contract colour `key`: its role is the palette name up to
+        any "@" (the GUI matches zones by form role; "accent@section_title" is the role "accent").
         A 'clear' colour records nothing (the cell rule): the click goes to the ground below."""
         role = s.cols[key]
         if role != "clear":
-            cv.zone(id or key.replace("theme_", "", 1).replace("thma11y_", "", 1), "color", rect, z, role=role,
+            cv.zone(id or key.replace("theme_", "", 1).replace("thma11y_", "", 1), "color", rect, z, role=role.split("@")[0],
                     slop=slop, solid=solid, shape=shape, r=r)
 
     def txt(s, cv, x, y, t, size, key, z=2, anchor="l", bold=False, id=None):
@@ -263,13 +421,47 @@ class Preview:
         s.mark(cv, b, key, z, id=id)
         return b
 
+    def own(s, name, w, h):
+        """KakaoTalk's own picture for the empty slot `name`, w x h output px, as an RGBA image at the canvas scale;
+        None where there is none to draw (the caller shows the placeholder). Measures are from its default theme:
+        the empty passcode slot is a 46 x 6 bar of #111111 at alpha 89 on a 132 px box, the checked one a dot of
+        radius 7.5 on 44 in theme_passcode_color, the add-friend glyph a head, shoulders and a plus on 132 x 108."""
+        n = (round(w * S), round(h * S))
+        m = re.fullmatch(r"theme_maintab_ico_(\w+?)(_focused)?_image", name)
+        if m and m[1] in TAB_GLYPH:
+            return tint(shape_mask(*n, 28, 28, TAB_GLYPH[m[1]]), (TAB_ON if m[2] else TAB_OFF) + (255,))
+        if name == "theme_profile_01_image":
+            return profile_image(n[0])
+        if re.fullmatch(r"theme_passcode_0\d_image", name):
+            return tint(shape_mask(*n, 132, 132, lambda d, P, k: d.rectangle([P(44, 63), P(90, 69)], fill=255)), (17, 17, 17, 89))
+        if re.fullmatch(r"theme_passcode_0\d_checked_image", name):
+            return tint(shape_mask(*n, 44, 44, lambda d, P, k: _disc(d, P, 22, 22, 7.5)), s.c("theme_passcode_color"))
+        if name == "theme_find_add_friend_button_image":
+            def person_plus(d, P, k):
+                _disc(d, P, 62.5, 46, 10)
+                d.pieslice([P(46, 58), P(80, 86)], 180, 360, fill=255)   # the shoulders: the top half of an ellipse...
+                d.rectangle([P(46, 72), P(80, 90)], fill=0)               # ...cut flat where it meets the base line
+                d.rectangle([P(76, 50.5), P(93, 56)], fill=255)
+                d.rectangle([P(81.5, 44.5), P(87, 62)], fill=255)
+            return tint(shape_mask(*n, 132, 108, person_plus), s.c("theme_header_color"))
+        if name == "thma11y_passlock_keypad_back_button_icon":
+            def delete_key(d, P, k):   # a tag pointing left with a cross in it
+                pts = [P(8, 36), P(25, 20), P(63, 20), P(63, 52), P(25, 52), P(8, 36)]
+                d.line(pts, fill=255, width=round(3.5 * k), joint="curve")
+                d.line([P(36, 29), P(52, 43)], fill=255, width=round(3.5 * k))
+                d.line([P(52, 29), P(36, 43)], fill=255, width=round(3.5 * k))
+            return tint(shape_mask(*n, 72, 72, delete_key), s.c("theme_passcode_keypad_color"))
+        return None
+
     def pic(s, cv, name, x, y, w, h, round_r=0, z=2, zone=None):
-        """A shipped icon, or the grey placeholder; its zone is `zone` (default: the icon's own box)."""
+        """A shipped icon, else KakaoTalk's own (Preview.own), else the grey placeholder; its zone is `zone`
+        (default: the icon's own box)."""
         im = s.icon(name)
-        if im is None:
+        drawn = s.own(name, w, h) if im is None else im
+        if drawn is None:
             placeholder(cv, x, y, w, h)
         else:
-            cv.paste(im, x, y, w, h, round_r)
+            cv.paste(drawn, x, y, w, h, round_r)
         key = PIC_KEY.get(name)
         if key:
             cv.zone(key, "picture", zone or (x, y, x + w, y + h), z, key=key, group=key, state="empty" if im is None else "filled",
@@ -369,17 +561,14 @@ class Preview:
         cv.rect(0, y, W, y + TAB_H, s.solid("theme_background_color"))   # the phone paints the bar, not the ground
         s.mark(cv, (0, y, W, y + TAB_H), "theme_background_color", 3, solid=True, id="tab_bar")   # so it is always bg
         cv.rect(0, y, W, y + TAB_H, s.c("theme_maintab_cell_color"))
-        cv.rect(0, y, W, y + 1.5, s.c("thma11y_main_tab_bar_line_color"))
-        s.mark(cv, (0, y, W, y + 1.5), "thma11y_main_tab_bar_line_color", 4, slop=6, id="tab_bar.line")
+        # no top line: KakaoTalk 26 draws none, whatever thma11y_main_tab_bar_line_color says (checked on the phone)
         for i, n in enumerate(contract.TABS):
             nm = "theme_maintab_ico_%s_%simage" % (n, "focused_" if i == focus else "")
             # the zone is the whole 90 px column: the 56 px icon is a small target
             s.pic(cv, nm, (i + .5) * W / 8 - 28, y + 20, 56, 56, z=4, zone=(i * W / 8, y, (i + 1) * W / 8, y + TAB_H))
-        for i, label, key in ((1, "3", "theme_tab_bannerbadge_background_color"),
-                              (2, "N", "theme_tab_lightbannerbadge_background_color")):
+        for i, label in ((1, "3"), (2, "N")):   # not a zone: no theme colour reaches them (TAB_BADGE)
             bx = (i + .5) * W / 8 + 8
-            cv.rect(bx, y + 10, bx + 26, y + 30, s.c(key), r=10)
-            s.mark(cv, (bx, y + 10, bx + 26, y + 30), key, 4, shape="round", r=10)
+            cv.rect(bx, y + 10, bx + 26, y + 30, TAB_BADGE, r=10)
             cv.text(bx + 13, y + 20, label, 14, (255, 255, 255, 255), "m", bold=True)
 
     # ---------------------------------------------------------------- the views
@@ -396,17 +585,20 @@ class Preview:
         s.pic(cv, "theme_find_add_friend_button_image", W - 24 - 84, STATUS_H + 2, 84, 68)
         y = STATUS_H + HEAD_H
 
-        def row(y, name, status, h, pressed=False, size=64):
+        def row(y, name, status, h, pressed=False, size=64, muted=False):
             s.mark(cv, (0, y, W, y + h), "theme_body_cell_pressed_color" if pressed else "theme_body_cell_color", 1, solid=True)
             cv.rect(0, y, W, y + h, s.c("theme_body_cell_pressed_color" if pressed else "theme_body_cell_color"))
             s.pic(cv, "theme_profile_01_image", 24, y + (h - size) / 2, size, size, size * .36)
-            s.txt(cv, 24 + size + 18, y + h / 2 - 14, name, 22, "theme_title_pressed_color" if pressed else "theme_title_color",
-                  bold=True, id="row.name")
+            nb = s.txt(cv, 24 + size + 18, y + h / 2 - 14, name, 22,
+                       "theme_title_pressed_color" if pressed else "theme_title_color", bold=True, id="row.name")
             s.txt(cv, 24 + size + 18, y + h / 2 + 15, status, 18,
                   "theme_description_pressed_color" if pressed else "theme_description_color", id="row.status")
-            if not pressed:
-                cv.rect(24 + size + 18, y + h - 1, W, y + h, s.c("theme_body_cell_border_color"))
-                s.mark(cv, (24 + size + 18, y + h - 1, W, y + h), "theme_body_cell_border_color", 2, slop=6, id="row.divider")
+            # No dividers: KakaoTalk 26 draws none. theme_body_cell_border_color shows only as the muted-chat bell
+            # (the chats list's; shown here so the colour has a place), checked on the phone with the probe theme.
+            if muted:
+                bx, by = nb[2] + 8, (nb[1] + nb[3]) / 2 - 10
+                cv.paste(tint(shape_mask(20 * S, 20 * S, 24, 24, _bell_off), s.c("theme_body_cell_border_color")), bx, by, 20, 20)
+                s.mark(cv, (bx, by, bx + 20, by + 20), "theme_body_cell_border_color", 2, slop=6, id="row.muted")
 
         row(y, "내 이름" if KO else "My name", "오늘도 좋은 하루" if KO else "Have a nice day", 104, size=72)
         y += 104
@@ -427,7 +619,7 @@ class Preview:
               ("Evelyn", "Reading"), ("Frank", "No status")]
         y = section(y, ("즐겨찾기 %d" if KO else "Favorites %d") % len(fav))
         for n, st in fav:
-            row(y, n, st, 100)
+            row(y, n, st, 100, muted=(n == "Dana Reyes"))
             y += 100
         y = section(y, ("친구 %d" if KO else "Friends %d") % len(fr))
         for i, (n, st) in enumerate(fr):

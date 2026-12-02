@@ -218,6 +218,10 @@ Everything the tools write lives under `data/`, which is git-ignored.
     resource dump.
   - `kakao_simple/` holds KakaoTalk 26.10.1's Simple theme split, pulled
     from the phone, unpacked, with its resource dump.
+  - `kakao_default/` holds KakaoTalk 26.10.2's own APK and its xxhdpi
+    split, pulled from the phone, their resource dumps, the default
+    drawables, and phone screenshots: the source of the new form's
+    KakaoTalk defaults.
   - `arcane/` holds the Anomaly reference frame and crops and the cog
     necklace reference for the anomaly theme, plus `ekko_s2e7/`, the Steam
     Workshop "EKKO - Arcane S2E7" wallpaper preview used as the

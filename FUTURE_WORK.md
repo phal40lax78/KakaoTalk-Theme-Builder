@@ -13,6 +13,28 @@ increased"), as in Chat-Session-Agent-Mk5 since 2026-10-28. So
 quick` run by hand is the only check. Closing it: fix the payment or
 raise the spending limit, then re-run the latest `test` run.
 
+## Empty picture slots are drawn by eye
+
+The preview draws an empty tab icon, profile photo, passcode slot,
+add-friend button and keypad back key to look like KakaoTalk's own
+(`Preview.own`). The colours and sizes were measured on the phone, but
+the shapes of the tab icons, the call tab and the keypad back key are
+approximations. Closing it: trace each from KakaoTalk's vector drawables
+in `data/ref/kakao_default/` into paths, as the profile glyph is.
+
+## A reinstalled theme may keep its old colours
+
+On the phone (KakaoTalk 26.10.2), a theme installed over itself with a
+changed colour kept showing the old one: a test theme rebuilt with the
+line role set to bright red, installed with `adb install -r` (also with a
+higher version code), force-stopped and re-applied, still drew the muted
+bell in its first build's grey. A brand-new package showed its colours
+exactly. So KakaoTalk seems to cache a theme's colours per package. If so,
+Build then Phone does not show an edit to a theme already on the phone.
+Closing it: confirm with an uninstall before the install, and if that
+works, have the install step uninstall first (the phone then asks Play
+Protect again, which blocks a targetSdk 33 package until "Install anyway").
+
 ## The editor window: what is still open
 
 The one-window editor is whole: the phone, the toolbar (app icon, name,

@@ -11,7 +11,7 @@ PRESETS and ROLE_OF below; manifest.load reads the generated theme.json like any
 Verbs (CLI: python -I -X utf8 -u kakaotheme/__main__.py form <verb> ...); each prints ONE line of JSON,
 the state, as its last stdout line and exits 0; bad arguments, an unknown key, an unreadable picture
 or an existing id exit 1 with a plain message on stderr:
-  new <parent dir> <id> [<title>]   <parent>/<id>/form.json from the light preset
+  new <parent dir> <id> [<title>]   <parent>/<id>/form.json from the kakao preset (KakaoTalk's own light theme)
   state <dir>                       the state, nothing written
   set <dir> <key> <json value>      one choice; a colour that is not #RRGGBB is kept and reported
   put <dir> <image key> <image>     copies the picture into src/ and points the key at it
@@ -59,7 +59,54 @@ PRESETS = {
                  text="#E9ECF1", subtext="#9AA3B2", accent="#6EA0FF", accent2="#FFC94D", on_accent="#0E1116",
                  me_text="#E9ECF1", you_text="#E9ECF1", input_bar="#1F232A",
                  me_fill="#2F4A7A", me_border="#4A6BA6", you_fill="#262A33", you_border="#3A404C"),
+    # KakaoTalk's own light theme (26.10.2): the 13 roles and the bubble's colours closest to KAKAO_KEYS, so a
+    # new theme starts out looking like the stock app. The bubble has no visible border (border = fill).
+    "kakao": dict(bg="#FFFFFF", chat_bg="#ABC1D1", card="#F5F5F5", pressed="#F5F5F5", line="#949494",
+                  text="#191919", subtext="#767676", accent="#FEE500", accent2="#424242", on_accent="#191919",
+                  me_text="#191919", you_text="#191919", input_bar="#FFFFFF",
+                  me_fill="#FEE500", me_border="#FEE500", you_fill="#FFFFFF", you_border="#FFFFFF"),
 }
+# What KakaoTalk 26.10.2 shows for each contract key with no theme applied. Mostly the light values of its
+# theme_* colours (base.apk), but three of those are not what the stock app draws: the section titles are
+# #191919 (not #595959), the More tab's ground #F5F5F5 (not #FFFFFF) and the unselected pills #F2F2F2 (not
+# #F5F5F5). theme_body_cell_border_color draws no dividers: it tints only the chats list's muted-chat bell,
+# #949494 in the stock app (its #1F000000 shows #8C8C8C). Those were measured on the phone: a probe theme with one colour per key shows which pixels a key
+# paints, and the stock app's pixels there (screenshots are Display P3, converted to sRGB) give its value.
+# An untouched form compiles to exactly these (see compile_form); a role the user changed recolours its keys.
+KAKAO_KEYS = {
+    "theme_background_color": "#FFFFFF", "theme_body_cell_color": "#FFFFFF",
+    "theme_body_secondary_cell_color": "#F5F5F5", "theme_body_cell_pressed_color": "#0A000000",
+    "theme_body_cell_border_color": "#949494", "theme_navigationbar_background_color": "#FFFFFF",
+    "theme_navigationrail_background_color": "#FFFFFF", "theme_title_color": "#191919",
+    "theme_title_pressed_color": "#191919", "theme_paragraph_color": "#767676",
+    "theme_paragraph_pressed_color": "#767676", "theme_description_color": "#767676",
+    "theme_description_pressed_color": "#767676", "theme_section_title_color": "#191919",
+    "theme_header_cell_color": "#FFFFFF", "theme_header_color": "#191919",
+    "thma11y_action_bar_title_font_color": "#191919", "theme_maintab_cell_color": "#FFFFFF",
+    "thma11y_main_tab_bar_line_color": "#1F000000", "theme_feature_browse_tab_color": "#B8B8B8",
+    "theme_feature_browse_tab_focused_color": "#191919", "theme_feature_primary_color": "#424242",
+    "theme_feature_primary_pressed_color": "#2E2E2E", "theme_tab_bannerbadge_background_color": "#434A53",
+    "theme_tab_lightbannerbadge_background_color": "#424242", "theme_chatroom_background_color": "#ABC1D1",
+    "theme_chatroom_bubble_you_color": "#191919", "theme_chatroom_bubble_me_color": "#191919",
+    "theme_chatroom_unread_count_color": "#FEE500", "theme_chatroom_input_bar_background_color": "#FFFFFF",
+    "theme_chatroom_input_bar_color": "#191919", "theme_chatroom_input_bar_menu_button_color": "#0F000000",
+    "theme_chatroom_input_bar_menu_icon_color": "#191919", "theme_chatroom_input_bar_send_button_color": "#FEE500",
+    "theme_chatroom_input_bar_send_icon_color": "#191919", "theme_notification_background_color": "#FFFFFF",
+    "theme_notification_background_pressed_color": "#0A000000", "theme_notification_color": "#191919",
+    "theme_direct_share_background_color": "#424242", "theme_direct_share_button_color": "#FEE500",
+    "theme_direct_share_color": "#FFFFFF", "theme_button_background_color": "#F2F2F2",
+    "theme_button_pressed_background_color": "#F5F5F5", "theme_button_selected_background_color": "#191919",
+    "theme_passcode_background_color": "#FFFFFF", "theme_passcode_color": "#191919",
+    "theme_passcode_keypad_background_color": "#FFFFFF", "theme_passcode_keypad_color": "#191919",
+    "theme_passcode_keypad_pressed_background_color": "#F5F5F5", "theme_passcode_keypad_pressed_color": "#B8B8B8",
+    "theme_passcode_pattern_line_color": "#FEE500",
+}
+# The default bubble's `round`. KakaoTalk's chatroom_message_bubble_*_bg_n.9.png (xxhdpi, 110x113 px without
+# the 9-patch border, the same px scale as ninepatch.draw_panes' 120x100 body) has corner arcs of radius ~40 px:
+# fitting x = r - sqrt(r^2 - (r - y)^2) to the left edge of its top-left corner gives r = 40 (rows 6, 12, 18 and
+# 24 sit at x = 21, 13, 8, 5 against 21.6, 13.5, 8.3, 4.8 for r = 40). ninepatch.draw_panes draws the radius as
+# round * 36 px, so 40 px asks for 1.11: the scale's end, 1.0 (36 px), is the closest it can draw.
+KAKAO_ROUND = 1.0
 IMAGE_KEYS = (["home", "chat", "bubble.file"] + ["tabs." + t for t in contract.TABS]
               + ["passcode.%d" % i for i in range(4)] + ["keypad_back", "profile", "add_friend", "launcher"])
 
@@ -94,16 +141,17 @@ for _k in ("thma11y_action_bar_title_font_color",):
     ROLE_OF[_k] = "text"
 ROLE_OF["thma11y_main_tab_bar_line_color"] = "line"
 assert set(ROLE_OF) == set(contract.COLOR_KEYS), set(contract.COLOR_KEYS) ^ set(ROLE_OF)
+assert set(KAKAO_KEYS) == set(contract.COLOR_KEYS), set(contract.COLOR_KEYS) ^ set(KAKAO_KEYS)
 
 
 # ---- the form file -------------------------------------------------------------------------------
 
 def new_form(id_, title=""):
-    p = PRESETS["light"]
+    p = PRESETS["kakao"]
     ko, en = ("", "") if not title else (title, "") if HANGUL_RE.search(title) else ("", title)
     return {"form": 1, "id": id_, "title": {"ko": ko, "en": en}, "version": "1.0", "version_code": 1,
             "colors": {r: p[r] for r in ROLES}, "home": None, "chat": None, "anchor": 0.5,
-            "bubble": dict(dict(style="drawn"), **{c: p[c] for c in BUBBLE_COLORS}, round=0.5, tail=True, file=None,
+            "bubble": dict(dict(style="drawn"), **{c: p[c] for c in BUBBLE_COLORS}, round=KAKAO_ROUND, tail=True, file=None,
                            size=1.0, x=[0.4, 0.6], y=[0.4, 0.6], pad=[0.2, 0.2, 0.2, 0.2]),
             "tabs": {t: None for t in contract.TABS}, "passcode": [None] * 4,
             "keypad_back": None, "profile": None, "add_friend": None, "launcher": None}
@@ -296,16 +344,16 @@ def compile_form(d, form):
         err("version_code", "bad_value", "the version number must be a whole number from 1")
         code = 1
     cols = f["colors"] if isinstance(f["colors"], dict) else {}
-    pal = {r: color("colors." + r, cols.get(r), PRESETS["light"][r]) for r in ROLES}
+    pal = {r: color("colors." + r, cols.get(r), PRESETS["kakao"][r]) for r in ROLES}
     b = f["bubble"] if isinstance(f["bubble"], dict) else {}
     for c in BUBBLE_COLORS:
-        pal[c] = color("bubble." + c, b.get(c), PRESETS["light"][c])
+        pal[c] = color("bubble." + c, b.get(c), PRESETS["kakao"][c])
     anchor = num("anchor", f["anchor"], 0, 1, 0.5)
     style = b.get("style")
     if style not in ("drawn", "image"):
         err("bubble.style", "bad_value", "the bubble style is 'drawn' or 'image'")
         style = "drawn"
-    rnd = num("bubble.round", b.get("round"), 0, 1, 0.5)
+    rnd = num("bubble.round", b.get("round"), 0, 1, KAKAO_ROUND)
     tail = b.get("tail")
     if not isinstance(tail, bool):
         err("bubble.tail", "bad_value", "bubble.tail is true or false")
@@ -326,21 +374,22 @@ def compile_form(d, form):
         else:
             paths[k] = v
     # -- warnings
-    def pair(a, b_, ka, kb):
-        if ka not in bad and kb not in bad:
+    def pair(ra, rb, ka, kb):
+        a, b_ = pal[ra], pal[rb]
+        # both KakaoTalk's own colours: its choice (the yellow accent on white), not the user's mistake
+        if ka not in bad and kb not in bad and not (a == PRESETS["kakao"][ra] and b_ == PRESETS["kakao"][rb]):
             r = contrast(to_rgb(a), to_rgb(b_))
             if r < 3.0:
                 warnings.append({"key": ka, "code": "low_contrast", "with": kb, "ratio": round(r, 2),
                                  "text": "%s on %s is hard to read (contrast %.1f, aim for 3 or more)" % (ka, kb, r)})
-    c = lambda r: pal[r]
-    pair(c("text"), c("bg"), "colors.text", "colors.bg")
-    pair(c("subtext"), c("bg"), "colors.subtext", "colors.bg")
-    pair(c("text"), c("chat_bg"), "colors.text", "colors.chat_bg")
-    pair(c("on_accent"), c("accent"), "colors.on_accent", "colors.accent")
-    pair(c("accent"), c("bg"), "colors.accent", "colors.bg")   # section titles, send button, unread badge sit on the bg
+    pair("text", "bg", "colors.text", "colors.bg")
+    pair("subtext", "bg", "colors.subtext", "colors.bg")
+    pair("text", "chat_bg", "colors.text", "colors.chat_bg")
+    pair("on_accent", "accent", "colors.on_accent", "colors.accent")
+    pair("accent", "bg", "colors.accent", "colors.bg")   # section titles, send button, unread badge sit on the bg
     if style == "drawn" or not paths.get("bubble.file"):
-        pair(c("me_text"), c("me_fill"), "colors.me_text", "bubble.me_fill")
-        pair(c("you_text"), c("you_fill"), "colors.you_text", "bubble.you_fill")
+        pair("me_text", "me_fill", "colors.me_text", "bubble.me_fill")
+        pair("you_text", "you_fill", "colors.you_text", "bubble.you_fill")
     for k, p in paths.items():
         wh = image_size(os.path.join(d, p))
         if not wh:
@@ -353,8 +402,24 @@ def compile_form(d, form):
                              "text": "this picture is small (%dx%d); 256 px or more looks sharper" % wh})
     # -- the theme.json
     home = paths.get("home") or None
-    cell = "clear" if home else "bg"
     palette = dict(pal, clear="#00" + pal["bg"][1:])
+    # A key whose role still has KakaoTalk's own colour gets KakaoTalk's exact value for that key, in a palette
+    # entry of its own ("accent@section_title_color"): the 13 roles are coarser than the stock theme (the accent
+    # feeds a yellow send button and a grey section title), so mapping the key to the role would flatten it.
+    # Once the user changes a role, all the keys it feeds follow it, as before. A cell over a home picture stays
+    # clear; without one it is the bg's own colour, exact while the bg is KakaoTalk's.
+    colors = {}
+    for k, r in ROLE_OF.items():
+        if r == "CELL":
+            if home:
+                colors[k] = "clear"
+                continue
+            r = "bg"
+        if pal[r] == PRESETS["kakao"][r]:
+            colors[k] = "%s@%s" % (r, re.sub(r"^(theme|thma11y)_", "", k))
+            palette[colors[k]] = KAKAO_KEYS[k]
+        else:
+            colors[k] = r
     t = {"": en or ko or id_}
     if ko:
         t["ko"] = ko
@@ -394,9 +459,9 @@ def compile_form(d, form):
         else:
             err("signing", "bad_value", "signing needs a keystore file name and an alias")
     theme = {"package": package, "version": [code, ver], "title": t, "palette": palette,
-             "colors": {k: cell if r == "CELL" else r for k, r in ROLE_OF.items()}, "bubble": bubble,
+             "colors": colors, "bubble": bubble,
              "icons": icons, "grounds": grounds, "signing": signing}
-    theme["colors"] = {k: theme["colors"][k] for k in contract.COLOR_KEYS}
+    theme["colors"] = {k: colors[k] for k in contract.COLOR_KEYS}
     return theme, errors, warnings
 
 

@@ -237,8 +237,21 @@ it. Only Save As makes a new id, a new package and a new key.
 | `launcher` | the toolbar's app icon | not on the phone |
 
 A colour zone is not a drop target: a file dropped on it falls through to
-the zone below. An empty picture slot draws a grey placeholder, and a
-click on it opens the file picker.
+the zone below. An empty tab icon, profile photo, passcode slot,
+add-friend button or keypad back key is drawn the way KakaoTalk's own
+looks (`Preview.own`), since KakaoTalk keeps its own picture there; any
+other empty slot draws a grey placeholder. A click on one opens the file
+picker.
+
+A new form is KakaoTalk 26.10's default light theme (`form.PRESETS`
+`kakao`, `form.KAKAO_KEYS`, read from the app's own resource table): a
+colour key whose role is still at its KakaoTalk value keeps KakaoTalk's
+exact value for that key, so the untouched theme matches the app key for
+key. Three keys are not their resource value but what the stock app
+draws, measured on the phone: the section titles #191919, the More
+tab's ground #F5F5F5 and the unselected pills #F2F2F2. The drawn bubbles are #FEE500 and #FFFFFF at roundness 1, with the
+tail at the top outer corner of the first bubble, as in KakaoTalk's
+`chatroom_message_bubble_me_bg_n`.
 
 ### Which element carries which colour
 
@@ -249,15 +262,18 @@ click on it opens the file picker.
   chat picture.
 - **card**: the birthday card on home, the date pill on chat.
 - **pressed**: the pressed row on home, the text field's fill on chat.
-- **line**: the row dividers and the tab bar's top line. Both are thin, so
-  a point may miss them by 6 px.
+- **line**: the muted-chat bell, shown beside one favourite on home.
+  KakaoTalk 26 draws no row dividers and no line over the tab bar, so
+  neither does the preview; in the app the bell is in the chats list.
 - **text**: the clock and battery, the titles, the row names, the icons of
   the bars, the lock prompt and its digits, the nav pill.
 - **subtext**: the status lines, the date, the sender names, the times.
-- **accent**: the section titles, the tab badge, the unread counts, the
-  notification bar, the send button, the pressed key 5.
-- **accent2**: the light "N" badge on the now tab. Its other two keys (the
-  pressed feature colour and the pressed notification) show nowhere.
+- **accent**: the section titles, the unread counts, the notification
+  bar, the send button, the pressed key 5.
+- **accent2**: shows nowhere on these views. Its keys are the pressed
+  feature colour, the pressed notification and the light banner badge,
+  which a probe theme (one colour per key, on the phone) found on no
+  screen.
 - **on_accent**: the text and chevron on the notification bar, the send
   arrow, the digit on key 5.
 - **me_text**, **you_text**: the text inside the bubbles of that side.
@@ -267,8 +283,12 @@ click on it opens the file picker.
   drawn bubbles of that side. They are not roles. A click on a bubble opens
   the bubble popover, not a colour.
 
-The tab badge's "3" is fixed white, and a muted tab icon is the picture
-tinted with `subtext`: neither has a colour of its own to click. Colours
+The tabs' "3" and "N" badges are KakaoTalk's own: red (#FF462B, the badge
+colour of its settings) with white text under any theme, since no theme
+key reaches them; `theme_tab_bannerbadge_background_color` paints the
+tooltip that sometimes points at the tab bar. A muted tab icon is the
+picture tinted with `subtext`. None of these has a colour of its own to
+click. Colours
 that no element on the phone shows (`feature_primary`, the share sheet's
 and the buttons' colours, the lock screen's pattern line) are set from
 their role's row in the colour list only.

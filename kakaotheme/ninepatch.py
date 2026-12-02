@@ -2,9 +2,10 @@
   old (no `style`)  cut from a generated pane, below
   "fit"             one picture of the user's, trimmed to its alpha and scaled to `height` px; the stretch
                     bands (`x`, `y`) and the text box (`pad`) are fractions of the trimmed picture
-  "drawn"           drawn here, 4x supersampled: a rounded body with a border, and a tail at the bottom
-                    outer corner of the first bubble of a group (_01, when `tail`); fills and borders
-                    come from the palette per side (`me`, `you`)
+  "drawn"           drawn here, 4x supersampled: a rounded body with a border, and, as KakaoTalk's own
+                    bubbles have, a tail curling up and out of the top outer corner of the first bubble
+                    of a group (_01, when `tail`); fills and borders come from the palette per side
+                    (`me`, `you`)
 The old form: one pane serves both sides: me_01 = me_02 = you_01 = you_02. The pane's own
 outline is the tail. It is read at `scale`, trimmed to its alpha, and gets one
 stretch band per axis (`x`, `y`, source px) in the run that is flat on both
@@ -126,8 +127,18 @@ def cut_fit(h):
                 "size": [W, H]}
 
 
-BODY = (120, 100)           # the drawn bubble's body px; the tail hangs 12 px below it
-TAIL = ((2, 111), (16, 84), (42, 99))   # the left (you) tail: tip, then two points inside the body
+BODY = (120, 100)           # the drawn bubble's body px
+# The left (you) tail, x from the body's left edge (negative is outside it), y from its top: KakaoTalk
+# 26.10's chatroom_message_bubble_me_bg_n scaled to this body (its notch, tip and side join at 15,14,
+# -7,3 and 0,32), two quadratic curves (notch to tip, tip down to the side), then a point inside the
+# body. Every file of a theme with tails keeps TAIL_ROOM px clear on the tail side, so _01 and _02 line up.
+def _quad(a, c, b, n=12):
+    return [((1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0],
+             (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]) for t in (i / n for i in range(n + 1))]
+
+
+TAIL = tuple(_quad((15, 14), (6, 3), (-7, 3)) + _quad((-7, 3), (-1, 9), (0, 32))[1:] + [(20, 32)])
+TAIL_ROOM = 8
 BORDER, SS, MARGIN = 3, 4, 8
 
 
@@ -150,20 +161,20 @@ def erode(a, p):
     return out
 
 
-def draw_pane(fill, border, left, radius, tail):
-    """One drawn bubble: the body (rounded to `radius` px) plus, with `tail`, the tail on the left or the
-    right; the border is the outline's inner BORDER px, in `border`, the rest `fill`. The mask is 0/255,
+def draw_pane(fill, border, left, radius, tail, room=0):
+    """One drawn bubble: the body (rounded to `radius` px), `room` px clear on its left or right side,
+    plus, with `tail`, the tail on that side; the border is the outline's inner BORDER px, in `border`, the rest `fill`. The mask is 0/255,
     so the two colours are chosen by `Image.composite` with the same result as a float blend, much faster
     (bit-identical, checked in tests/check.py)."""
     from PIL import ImageDraw
-    w, bh = BODY
-    h = bh + (12 if tail else 0)
+    bw, h = BODY
+    w, x0 = bw + room, (room if left else 0)   # the picture's width; the body's left edge in it
     m, k = MARGIN, SS   # the margin keeps the erosion from reading past the picture's edge
     mask = Image.new("L", ((w + 2 * m) * k, (h + 2 * m) * k), 0)
     d = ImageDraw.Draw(mask)
-    d.rounded_rectangle([m * k, m * k, (m + w) * k - 1, (m + bh) * k - 1], radius=radius * k, fill=255)
+    d.rounded_rectangle([(m + x0) * k, m * k, (m + x0 + bw) * k - 1, (m + h) * k - 1], radius=radius * k, fill=255)
     if tail:
-        d.polygon([((m + (x if left else w - x)) * k, (m + y) * k) for x, y in TAIL], fill=255)
+        d.polygon([((m + x0 + (x if left else bw - x)) * k, (m + y) * k) for x, y in TAIL], fill=255)
     inner = Image.fromarray(erode(np.array(mask), BORDER * k), "L")
     # the border colour outside too (no dark fringe where the alpha is partial)
     im = Image.composite(Image.new("RGB", mask.size, tuple(fill)), Image.new("RGB", mask.size, tuple(border)), inner)
@@ -173,19 +184,22 @@ def draw_pane(fill, border, left, radius, tail):
 
 def draw_panes(theme):
     """name -> (image, meta) of the four files of a drawn bubble. The bands keep clear of the corners and
-    of the tail (which reaches 42 px in from its side); the text box is L30 R30 T21 B21, B33 under a tail."""
+    of the tail (which reaches 20 px in from its side and 32 down); the text box is L30 R30 T21 B21 from
+    the body, so TAIL_ROOM more on the tail side when the theme has tails."""
     h = theme["bubble"]
     rad = round(min(max(h["round"], 0), 1) * 36)
     w, bh = BODY
+    room = TAIL_ROOM if h["tail"] else 0
     x0 = max(rad + 2, 46)
-    ry = max(rad, BORDER) + 2   # square corners still keep the 3 px border out of the y band
+    ry = max(rad, BORDER, 32) + 2   # square corners still keep the 3 px border and the tail out of the y band
     out = {}
     for name in contract.BUBBLE_FILES:
         side = "me" if "_me_" in name else "you"
         tail = h["tail"] and name.endswith("_01_image")
-        im = draw_pane(rgb(theme, h[side]["fill"]), rgb(theme, h[side]["border"]), side == "you", rad, tail)
-        out[name] = im, {"x": [[x0, w - x0]], "y": [[ry, min(bh - ry, 80)]],
-                         "pad": {"l": 30, "t": 21, "r": 30, "b": 33 if tail else 21}, "size": list(im.size)}
+        sl, sr = (room, 0) if side == "you" else (0, room)
+        im = draw_pane(rgb(theme, h[side]["fill"]), rgb(theme, h[side]["border"]), side == "you", rad, tail, room)
+        out[name] = im, {"x": [[sl + x0, sl + w - x0]], "y": [[ry, min(bh - ry, 80)]],
+                         "pad": {"l": 30 + sl, "t": 21, "r": 30 + sr, "b": 21}, "size": list(im.size)}
     return out
 
 

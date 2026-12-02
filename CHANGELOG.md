@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.1 — A new theme looks like KakaoTalk's own
+
+- **A new theme starts as KakaoTalk's own.** Before anything is changed,
+  a new theme is KakaoTalk 26.10's default light theme: every one of the
+  61 colour keys at what the stock app shows (checked on the phone), the
+  yellow and white bubbles at its roundness, and no warnings. A key keeps
+  its exact value until its role is changed; then it follows the role
+  like the rest.
+- **The preview draws what KakaoTalk draws.** No row dividers and no
+  line over the tab bar, as KakaoTalk 26 draws neither. The line role,
+  now "Muted mark", colours the muted-chat bell (#949494 by default),
+  shown beside one favourite on home. The tabs' count and `N` badges are
+  KakaoTalk's own red, which no theme colour changes. An empty tab icon,
+  profile photo, passcode slot, add-friend button or keypad back key is
+  drawn the way KakaoTalk's own looks, so an empty slot shows what the
+  phone will show.
+- **The bubble tail at the top.** The drawn tail curls up and out of the
+  first bubble's top outer corner, as KakaoTalk's does.
+- A theme saved before 0.2.1 keeps its line colour (#E0E0E0), so its
+  muted bell is lighter than stock until the colour is picked again.
+
 ## 0.2.0 — The phone-preview editor
 
 - **A README to start from.** It opens with the sample theme's phone
