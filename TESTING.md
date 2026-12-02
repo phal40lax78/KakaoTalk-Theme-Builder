@@ -170,7 +170,7 @@ android-33-ext4) in `data/tools/android-sdk/`, else in
   the pictures that are not in `src/` come in empty with a warning, closing
   asks to save, and Save adds `form.json` to the folder. A Build of it
   signs with the same keystore (no `no_keystore` warning when
-  `data/tools/anomaly.jks` is there).
+  `data/tools/arcanegemcore.jks` is there).
 - **Publish.** `python -I tools/publish.py`, or the **Publish** task.
   Pass: `data/dist/KakaoThemeBuilder/` holds `ThemeBuilder.exe`,
   `kakaotheme/` and the read-me. Copy it to a folder outside the repo
@@ -190,6 +190,12 @@ android-33-ext4) in `data/tools/android-sdk/`, else in
   device, and with none it says `no device attached; skipped install` and
   still exits 0, so read its output. Pass: KakaoTalk's Settings > Theme
   lists the theme.
+- **A paired phone that adb does not list.** Wireless debugging takes a
+  new port each time it is switched on, and adb learns it over mDNS,
+  which this PC does not always receive (`adb mdns services` comes back
+  empty while the phone still answers a ping). Read the port from the
+  phone's Wireless debugging screen, or scan the phone's ports
+  30000..49999 for the open ones, then `adb connect <ip>:<port>`.
 - **Look.** Apply the theme and walk the friends, chats, open chat, more
   and passcode screens against the design doc: colours, bubbles both
   sides, tab icons in both states, grounds. A finding goes in the design
@@ -203,16 +209,22 @@ android-33-ext4) in `data/tools/android-sdk/`, else in
   the one KakaoTalk shows, and the launcher shows the app icon. The lock
   view is drawn from the contract's keys, not traced from KakaoTalk, so a
   difference goes in the design doc or FUTURE_WORK.md.
-- **Lock screen ground and Hexcore slots.** Build and install
+- **Lock screen ground and gem slots.** Build and install
   `themes/anomaly`, apply it and open the passcode screen. Pass: the hazy
-  sphere shows behind the prompt and slots; empty slots read as dark grey
-  crystals; a typed digit turns its slot violet; the keypad is the haze
+  sphere shows behind the prompt and slots; empty slots read as grey
+  stones; a typed digit turns its slot blue with lit cracks; the keypad is the haze
   colour, not black; the prompt and digits read clearly; a
   pressed key shows no plate or colour change, during or after the touch; the
-  back key is the Hexcore in the digit colour with a left arrow cut in it,
+  back key is a triangular gem pointing left in the digit colour,
   and reads as "back". Note how KakaoTalk fits the 1440 square (whole screen, top only,
   stretched or cropped) in [docs/kakao-anomaly.md](docs/kakao-anomaly.md)
   section 2.
+- **The app icon keeps its clear margin.** Build and install
+  `themes/anomaly` with a higher version code and look at the phone's
+  home screen. Pass: the blue ball is about half as wide as the other
+  apps' icons, nothing is drawn behind it, and no dots show at the
+  icon's corners (`icons.pin_box`). Seen on One UI, Android 17; the
+  `form` step of `tests/check.py` covers only that the marks are made.
 - **An unauthorised, then an authorised, install.** With a phone that
   has not allowed this PC (the debugging prompt not yet answered), press
   Phone in the window, or run `install themes/sample`. Pass: exit 4 and

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.3 — Arcane Gem Core
+
+- **The anomaly theme is "Arcane Gem Core" (1.2).** Its package is
+  now `talk.theme.arcanegemcore`, so the phone sees a new app: remove
+  the old "Anomaly" theme and pick the new one. The passcode slots show
+  a cracked blue crystal ball with lit cracks, the keypad's back key
+  is a triangular gem pointing left, the launcher a blue glass ball
+  with nothing behind it, the tabs eight opal stones each broken differently instead of the cogs,
+  and the default profile the launcher's ball on a clear ground, all
+  the theme's own art.
+- **An app icon with a clear margin keeps its size.** A launcher
+  picture drawn small on a transparent ground used to come out blown
+  up to fill its cell on Samsung phones, which fit an icon to its
+  visible pixels. The builder now marks the picture's clear corners
+  with a dot too faint to see, so the icon is shown as drawn.
+
 ## 0.2.2 — A bundle for Google Play
 
 - **A bundle for Google Play.** `bundle <theme dir>` makes

@@ -18,7 +18,8 @@ def source(raw, slot):
     try:
         if slot in GROUND_KEY:
             return raw["grounds"][GROUND_KEY[slot]]
-        return raw["icons"][slot].get("photo")
+        r = raw["icons"][slot]
+        return r.get("photo") or r.get("file")   # a cut-out on a plate is the slot's picture too
     except (KeyError, TypeError, AttributeError):
         return None
 

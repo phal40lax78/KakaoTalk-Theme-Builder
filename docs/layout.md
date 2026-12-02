@@ -96,10 +96,6 @@ icon cut recipes, grounds, signing) and `src/`, the generated source PNGs.
   (`you8_a` to `you8_b`, the one the theme cuts).
 - `anomaly_ground.py` composites the anomaly grounds (`bg11_c`, `bg11_d`)
   from the generated `bg12_a` and `bg3_a` into `themes/anomaly/src/`.
-- `anomaly_back.py` draws the keypad's back key: the Hexcore with a back
-  arrow cut out of it (`back1_a.png`).
-- `anomaly_hexcore.py` draws the passcode slots' Hexcore, the launcher's
-  crystal with its violet matched to the theme's accent (`hexcore2_a.png`).
 - `anomaly_lock.py` makes the lock screen's ground (`lock2_a.png`) from
   the top square of `bg1_c`.
 - `anomaly_preview.py` renders the anomaly theme into
@@ -221,7 +217,7 @@ Everything the tools write lives under `data/`, which is git-ignored.
   - A form theme keeps its keystore in its own folder (`key.jks`,
     git-ignored).
   - `data/tools/` also holds the signing keystore the anomaly theme.json
-    names (`anomaly.jks`) and its password beside it (`anomaly.jks.pass`),
+    names (`arcanegemcore.jks`) and its password beside it (`arcanegemcore.jks.pass`),
     both made on the first build. Without them an update cannot install
     over the theme; `tools/backup.py` keeps them.
 - `data/history/` holds the superseded generated files (`src/`) and their

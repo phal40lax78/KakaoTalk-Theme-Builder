@@ -34,7 +34,7 @@ and all colour sits in the glass and the rims while the body stays dark.
 | ground image | the haze with a large soft indigo-teal anomaly glow in the upper third, as if the sphere were seen through fog, and threads of teal mesh from the top right (section 2) |
 | lock screen ground | the sphere seen through haze, the top square of the first full-ground pass `bg1_c`: a vague pattern, so the eye stays on the digits (section 2) |
 | both bubbles | one pane of the holes' dichroic glass shifted cool (pale mint to lilac, a blue-lilac streak, a silver-gold rim, soft dark halo), its skin drawn out into a long point at each corner and two short ones on each side, slightly unevenly as goo pulls; dark ink; its own outline is the tail. The two sides tell apart by position only (section 3) |
-| icons | the cog pendant: a silver cog with the anomaly's glass crept over part of it, a different spread per icon, none depicting its function (section 4) |
+| icons | since 1.2 eight opal stones, each broken differently; before that the cog pendant, a silver cog with the anomaly's glass crept over part of it (section 4) |
 | accent | the Anomaly's violet #7A5BC4 (the cell-rim red-orange #C8443A fought the pastel ground); secondary gold #E7B35C |
 | tabs, header ink | shell indigo #363648 on the haze |
 
@@ -66,15 +66,18 @@ Previews, all in `data/preview/anomaly/`, from the builder's cut and icons
   (`tools/anomaly_bubble.py`), the one cut;
   `bg11_c.png` the lists' ground and `bg11_d.png` the chat room's,
   1520×2688 RGB, composited by `tools/anomaly_ground.py` from `bg12_a`
-  (base) and `bg3_a` (wall); `cog3_a.png`, `cog3_b.png` the emblem sheets,
-  2688×1520 RGBA; `soldier2_a.png`, `hexcore1_a.png` the profile image and
-  the launcher icon, 1024 px RGBA; `lock2_a.png` the lock screen's ground,
-  1520 px square RGB (`tools/anomaly_lock.py`); `hexcore2_a.png` the Hexcore with its violet matched
-  to the accent, the passcode slots' emblem (`tools/anomaly_hexcore.py`);
-  `back1_a.png` the keypad's back key, a white silhouette, 864 px RGBA
-  (`tools/anomaly_back.py`);
+  (base) and `bg3_a` (wall); `opal2_a.png` the tab sheet,
+  2688×1520 RGBA; `gem2_a.png` the passcode slots' ball; `orb1_b.png` the
+  blue ball alone (the add-friend plate) and `orb1_c.png`, the same
+  with room around it (the launcher icon, the profile image);
+  `lock2_a.png` the lock screen's ground,
+  1520 px square RGB (`tools/anomaly_lock.py`);
+  `back2_a.png` the keypad's back key, a white silhouette, 1024 px RGBA;
 - `data/history/`: the superseded model passes (`src/`) and their compare
-  sheets (`preview/`), kept out of the theme and the previews.
+  sheets (`preview/`), kept out of the theme and the previews. Since 1.2
+  that includes `cog3_a`, `cog3_b`, `soldier2_a`, `orb1_a`, `gem1_a`,
+  `hexcore1_a`, `hexcore2_a` and `back1_a`, which the text below still
+  calls `src/` where it describes 1.1.
 
 ## 1. Palette
 
@@ -324,19 +327,72 @@ grey-blue #7B7F8E) for the resting states.
 
 | resource | box | emblem | sheet, cell | state |
 |---|---|---|---|---|
-| theme_maintab_ico_{friends,chats,now,shopping,local,call,more,piccoma}_image | 84 (152 tablet) | 86 % of the box | cog3_a 1..8 in that order | muted |
+| theme_maintab_ico_{friends,chats,now,shopping,local,call,more,piccoma}_image | 84 (152 tablet) | 86 % of the box | `opal2_a` 1..8 in that order | muted |
 | …_focused_image | 84 (152) | | the same | colour |
-| theme_passcode_01..04_image | 132 | 96 | `hexcore2_a`, the same in all four | muted: a dark grey crystal, reads as unlit |
-| theme_passcode_01..04_checked_image | 132 | 96 | the same | colour: the accent violet |
-| theme_profile_01_image | 240 | photo | `soldier2_a` crop 158,0,958,800: one of Viktor's soldiers, head and shoulders | transparent |
-| theme_find_add_friend_button_image | 126×102 | 72 | cog3_b 6 | colour on the card |
+| theme_passcode_01..04_image | 132 | 96 | `gem2_a`, the same in all four | muted: a grey stone, reads as unlit |
+| theme_passcode_01..04_checked_image | 132 | 96 | the same | colour: the launcher ball's blue |
+| theme_profile_01_image | 240 | photo | `orb1_c`: the launcher's ball, half the width, nothing around it | transparent |
+| theme_find_add_friend_button_image | 126×102 | 72 | `orb1_b` | colour on the card |
 | …_pressed_image | 126×102 | 72 | the same | colour on the accent |
-| thma11y_passlock_keypad_back_button_icon | 108 | 72 | `back1_a`: the Hexcore with a left arrow cut out | white; KakaoTalk tints it the digit colour |
-| icon (launcher) | 144 | photo | `hexcore1_a` crop −100..1124: the Hexcore, with a margin for the launcher's mask | transparent |
+| thma11y_passlock_keypad_back_button_icon | 108 | 72 | `back2_a`: a triangular cut gem pointing left | white; KakaoTalk tints it the digit colour |
+| icon (launcher) | 144 | photo | `orb1_c`: the blue glass ball alone, half the width as in `orb1_a` | transparent |
 
-The passcode slots show the Hexcore, not a cog: `src/hexcore2_a.png` is
+**Since 1.2** the slots and the launcher are the theme's own, so that it
+can be shared (a Play listing): the slots showed `gem1_a`, a round
+violet crystal ball of irregular cracked facets with gold in the cracks,
+and the launcher a blue glass ball with a bright core (`orb1_a`, drawn
+on a lilac honeycomb ground).
+Both were generated from text alone (`gpt_image_2_6`, quality high, 1k),
+no frame or prop as a reference. The slots now show `src/gem2_a.png`,
+that ball redrawn in the launcher ball's blue (generated from `gem1_a`
+and `orb1_a` as references): dark blue shards, no gold, and the cracks
+lit cyan-white from inside, so a filled slot glows and an empty one is
+the muted grey stone. Hue shifts of `gem1_a` itself, with and without
+a scripted glow on its cracks, came out pale and frosty
+(`cand/gemblue_a..c`, `cand/gemglow_d..f`; `gemglow_g` is the brighter
+generated one). The title is "Arcane Gem Core" and
+the package `talk.theme.arcanegemcore`. The back key is
+`src/back2_a.png`, a triangular cut gem pointing left, its facets
+thin clear gaps in one flat shape (`gpt_image_2_6`, drawn in black on
+transparent, kept as white with its alpha): KakaoTalk tints this icon,
+so only the outline and the gaps show. The triangle alone says "back";
+1.1's key, below, needed an arrow cut into a crystal. The other tries
+are `cand/tri_b` (a rough cracked shard, busy at key size) and
+`cand/tri_c` (line art, thin at key size). The cog pendant is gone
+too, so section 4's cog sheets describe 1.1. The eight tabs come from
+`src/opal2_a.png`, a sheet of eight opal stones (`gpt_image_2_6`,
+quality high, 2k, 16:9, transparent): the slots' crystal ball in the
+home ground's pale opal (milky blue-white with pink, lilac and mint
+flashes, blue in the cracks, no gold), each stone broken differently,
+a dozen or so shards of mixed sizes with the big shards and the chip
+clusters in other places. Earlier sheets are in
+`data/preview/anomaly/cand/`: `otabs_a..c` (one bold fissure each;
+coarse to fine; the crust broken off a blue core), `otabs2_a..c`
+(similar shard counts, but the stones read as one break rotated),
+`otabs3_a..c` (a scripted break per stone: distinct, but flat and
+drawn), and `tabs_a..c`, the launcher's ball with a glass skin, a
+crystal crust or a different light inside. `src/orb1_b.png` is the
+ball cut out of `orb1_a` by a circle (no new generation; the whole
+picture is `data/history/src/orb1_a.png`); the add-friend plate shows
+it. `src/orb1_c.png` is that ball centred on a transparent square at
+the ratio `orb1_a` had (the ball half the width). It is both the
+launcher icon and the profile image: the square ground was dropped, so
+the icon is a ball on whatever the phone's home screen shows, at the
+size it had with the ground, and the avatar has no ground of its own
+either. The ball filling the launcher's whole box was tried and read
+too large. On the phone (One UI, Android 17) the half-width ball came
+out just as large at first: One UI fits a plain icon to its visible
+pixels, so the clear margin did not count. `icons.pin_box` now marks
+the icon's clear corners with a faint dot, which keeps the drawn size;
+an adaptive icon over a clear background kept the size too but got a
+black plate. An opal copy
+of the slots' ball (`cand/opal_a..c`) and a square cut from the
+ground's base picture were tried for it first.
+What follows is how 1.1 had them.
+
+The passcode slots showed the Hexcore, not a cog: `src/hexcore2_a.png` is
 `hexcore1_a` with its violet matched to the rim accent #7A5BC4 by
-`tools/anomaly_hexcore.py`. Only hues 230..310 move (hue −14.8°,
+`tools/anomaly_hexcore.py` (deleted in 1.2). Only hues 230..310 move (hue −14.8°,
 saturation ×0.81, value ×1.12); the gold seams and the glass patch keep
 their colour. The one emblem fills all four slots, at width 96 because a
 spiky silhouette reads smaller than a cog of the same width. Empty is the
@@ -345,12 +401,12 @@ reads as unlit; checked is the accent violet, so a filled slot matches the
 pattern line. The launcher keeps `hexcore1_a`
 in its full violet.
 
-The keypad's back key is the Hexcore's silhouette, the same emblem as
+The keypad's back key was the Hexcore's silhouette, the same emblem as
 the slots beside it, with a left arrow cut out of its middle: the
 crystal says the theme, the arrow says "back". KakaoTalk tints this
 icon with the keypad's digit colour (Kakao's Simple theme ships its own,
 a backspace tag, in white), so only its alpha counts:
-`tools/anomaly_back.py` draws it as a white silhouette,
+`tools/anomaly_back.py` (deleted in 1.2) drew it as a white silhouette,
 `src/back1_a.png`. The other way round, Kakao's tag with the Hexcore cut
 out, read as a tag that happened to have a crystal on it. The painted Z-Drive passes came out on the phone as a
 near-black blob and did not read as a back key; they are in
@@ -377,7 +433,7 @@ from `preview.py`.
 [--no-install]`, from the project root) stages `data/build/anomaly/stage/` and
 writes `data/build/anomaly/anomaly.apk`:
 
-- manifest: package `talk.theme.anomaly`, minSdk 21, targetSdk 33, the
+- manifest: package `talk.theme.arcanegemcore`, minSdk 21, targetSdk 33, the
   `com.kakao.talk.v2.theme` permission, label and `theme_title` string
   "Anomaly" (ko "이상현상"; Kakao's theme list shows `theme_title` and
   falls back to the package name without it),
@@ -411,8 +467,8 @@ writes `data/build/anomaly/anomaly.apk`:
   33.0.2, android.jar from android-33, javac from the portable JDK in
   `data/tools/jdk-*/` (the Microsoft OpenJDK 21 zip, unzipped there; d8
   is run from its jar because `d8.bat` passes a flag JDK 9+ refuses);
-- signing: `data/tools/anomaly.jks`, made by keytool on the first run,
-  alias `anomaly`, password in `data/tools/anomaly.jks.pass` beside it.
+- signing: `data/tools/arcanegemcore.jks`, made by keytool on the first run,
+  alias `arcanegemcore`, password in `data/tools/arcanegemcore.jks.pass` beside it.
   Keep both: a new keystore cannot update the installed theme;
 - install: `adb install -r` when a device is attached; `--no-install`
   skips it.

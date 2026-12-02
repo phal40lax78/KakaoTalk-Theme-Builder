@@ -9,7 +9,8 @@ a file of its own (`file`/`files`), cropped to its alpha, scaled so its width is
   keypad back      108              in colour
   launcher         144              in colour on its plate, or a photo, or `drawn`: a plate with a speech bubble
 A photo (`photo`: file, optional `crop` box, which may reach past the file for a transparent
-margin) is cropped to the box's aspect and scaled to fill it.  chevrons         18x36, 36x18     drawn, not cut: a 3 px chevron in the muted ink
+margin) is cropped to the box's aspect and scaled to fill it. A launcher photo's clear
+corners get a faint mark (pin_box), so a launcher keeps its clear margin.  chevrons        18x36, 36x18     drawn, not cut: a 3 px chevron in the muted ink
 An icon the theme leaves out (no recipe, or a null in `files`) is not written: KakaoTalk keeps its own.
 The launcher is the exception, the APK needs one: left out, it is drawn.
 Outputs in the build's icons/<resource name>.png and icons.json (which emblem went where); the PNGs
@@ -84,6 +85,20 @@ def photo(r, w, h):
     im = im.resize((max(w, round(im.width * k)), max(h, round(im.height * k))), Image.LANCZOS)
     x, y = (im.width - w) // 2, (im.height - h) // 2
     return im.crop((x, y, x + w, y + h))
+
+
+def pin_box(im):
+    """Marks each clear corner of a launcher photo with a 2 px grey dot at a quarter opacity, in place.
+    Samsung's One UI (seen on Android 17) fits a plain icon to its visible pixels, so a picture with
+    a clear margin is blown up to fill the cell; with the corners visible the whole box counts and
+    the picture keeps its drawn size. The dots do not show on the home screen. An adaptive icon over
+    a clear background was tried first: One UI paints that background black."""
+    w, h = im.size
+    for cx in (0, w - 2):
+        for cy in (0, h - 2):
+            if im.getpixel((cx, cy))[3] < 64:
+                im.paste((128, 128, 128, 64), (cx, cy, cx + 2, cy + 2))
+    return im
 
 
 def on_plate(em, w, h, fill, diam):
@@ -166,6 +181,7 @@ def run(theme, out):
     if r and "photo" in r:
         files["icon"] = photo(r, *contract.LAUNCHER_BOX)
         where["icon"] = os.path.basename(r["photo"])
+        pin_box(files["icon"])
     elif r and "drawn" not in r:
         em, where["icon"] = at(r)
         files["icon"] = on_plate(em, *contract.LAUNCHER_BOX, plate(r), r["diam"])

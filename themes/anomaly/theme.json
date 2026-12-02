@@ -1,7 +1,7 @@
 {
-  "package": "talk.theme.anomaly",
-  "version": [2, "1.1"],
-  "title": {"": "Anomaly", "ko": "이상현상"},
+  "package": "talk.theme.arcanegemcore",
+  "version": [6, "1.2"],
+  "title": {"": "Arcane Gem Core", "ko": "아케인 젬 코어"},
   "palette": {
     "haze": "#F7F9F8",
     "card": "#EEF1F9",
@@ -76,15 +76,15 @@
   "bubble": {"file": "src/you8_b.png", "scale": 0.16, "x": [[504, 516], [612, 624]], "y": [[504, 516], [620, 632]],
              "edge": [239, 252, 888, 896], "inset": 8,
              "grad": {"inset": 22, "feather": 40, "gain": 2.8}},
-  "icons": {"sheets": {"a": "src/cog3_a.png", "b": "src/cog3_b.png"}, "grid": [4, 2],
+  "icons": {"sheets": {"a": "src/opal2_a.png"}, "grid": [4, 2],
             "tabs": {"sheet": "a", "cells": [0, 1, 2, 3, 4, 5, 6, 7], "fill": 0.86},
-            "passcode": {"files": ["src/hexcore2_a.png", "src/hexcore2_a.png", "src/hexcore2_a.png", "src/hexcore2_a.png"], "diam": 96},
-            "profile": {"photo": "src/soldier2_a.png", "crop": [158, 0, 958, 800]},
-            "add_friend": {"sheet": "b", "cell": 5, "diam": 72, "plate": "card", "pressed_plate": "rim"},
-            "keypad_back": {"file": "src/back1_a.png", "diam": 72},
-            "launcher": {"photo": "src/hexcore1_a.png", "crop": [-100, -100, 1124, 1124]},
+            "passcode": {"files": ["src/gem2_a.png", "src/gem2_a.png", "src/gem2_a.png", "src/gem2_a.png"], "diam": 96},
+            "profile": {"photo": "src/orb1_c.png"},
+            "add_friend": {"file": "src/orb1_b.png", "diam": 72, "plate": "card", "pressed_plate": "rim"},
+            "keypad_back": {"file": "src/back2_a.png", "diam": 72},
+            "launcher": {"photo": "src/orb1_c.png"},
             "muted": "muted"},
   "grounds": {"theme_background_image": "src/bg11_c.png", "theme_chatroom_background_image": "src/bg11_d.png",
               "theme_passcode_background_image": "src/lock2_a.png", "anchor": 1.0},
-  "signing": {"keystore": "../../data/tools/anomaly.jks", "alias": "anomaly"}
+  "signing": {"keystore": "../../data/tools/arcanegemcore.jks", "alias": "arcanegemcore"}
 }

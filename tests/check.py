@@ -181,10 +181,10 @@ def step_slots():
     with open(orig_path, encoding="utf-8", newline="") as f:
         orig = f.read()
     t = json.loads(orig)
-    refs = [t["bubble"]["file"]] + list(t["icons"]["sheets"].values()) + [v for k, v in t["grounds"].items() if k != "anchor"]
+    refs = [t["bubble"]["file"]] + list(t["icons"].get("sheets", {}).values()) + [v for k, v in t["grounds"].items() if k != "anchor"]
     refs += [t["icons"][k]["photo"] for k in ("profile", "launcher") if "photo" in t["icons"][k]]
-    refs += t["icons"]["passcode"].get("files", [])
-    refs += [t["icons"][k]["file"] for k in ("add_friend", "keypad_back") if "file" in t["icons"].get(k, {})]
+    refs += t["icons"]["passcode"].get("files", []) + t["icons"]["tabs"].get("files", [])
+    refs += [t["icons"][k]["file"] for k in ("profile", "add_friend", "keypad_back") if "file" in t["icons"].get(k, {})]
     for r in refs:   # manifest.load only checks that the files are there
         p = os.path.join(d, r)
         os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -227,9 +227,9 @@ def step_slots():
     r = run("slot", d, "profile", new)
     m = re.search(r'"profile"\s*:\s*(\{[^{}]*\})', text())
     check("slot profile photo only", r.returncode == 0 and m and json.loads(m.group(1)) == {"photo": "src/new.png"})
-    clash = img("hexcore1_a.png", b"different")
+    clash = img("orb1_b.png", b"different")
     r = run("slot", d, "launcher", clash)
-    check("slot launcher _2 suffix", r.returncode == 0 and os.path.isfile(os.path.join(d, "src", "hexcore1_a_2.png")) and "src/hexcore1_a_2.png" in text())
+    check("slot launcher _2 suffix", r.returncode == 0 and os.path.isfile(os.path.join(d, "src", "orb1_b_2.png")) and "src/orb1_b_2.png" in text())
     before = text()
     r = run("slot", d, "nope", new)
     check("bad slot refused", r.returncode != 0 and text() == before)
@@ -466,6 +466,12 @@ def step_form():
           names == sorted(tabs + ["icon", "thma11y_list_ico_arrowright", "thma11y_list_ico_arrowup",
                                   "thma11y_passlock_keypad_back_button_icon"]))
     check("launcher drawn", Image.open(os.path.join(icons_dir, "icon.png")).size == (144, 144))
+    small = Image.new("RGBA", (144, 144), (0, 0, 0, 0))
+    small.paste((10, 90, 250, 255), (40, 40, 104, 104))
+    full = Image.new("RGBA", (144, 144), (10, 90, 250, 255))
+    check("a launcher photo's clear margin is pinned", icons.pin_box(small).getchannel("A").getbbox() == (0, 0, 144, 144)
+          and small.getpixel((72, 72)) == (10, 90, 250, 255) and small.getpixel((72, 2))[3] == 0
+          and icons.pin_box(full.copy()).tobytes() == full.tobytes())
     cli("set", d, "keypad_back", "null")
     with contextlib.redirect_stdout(io.StringIO()):
         icons.run(load(d), icons_dir)
@@ -1031,14 +1037,14 @@ def step_serve():
         fm = st["form"]
         check("open of a hand-made theme: converted, dirty", r["ok"] and st["dirty"] is True and st["handmade_source"] == clone
               and st["dir"] == clone and os.path.basename(st["work"]) == "svanomaly")
-        check("the conversion keeps package, signing, version and title", fm["package"] == "talk.theme.anomaly"
-              and fm["signing"] == {"keystore": "key.jks", "alias": "anomaly"} and [fm["version_code"], fm["version"]] == json.load(open(os.path.join(clone, "theme.json"), encoding="utf-8"))["version"]
-              and fm["title"] == {"ko": "이상현상", "en": "Anomaly"})
+        check("the conversion keeps package, signing, version and title", fm["package"] == "talk.theme.arcanegemcore"
+              and fm["signing"] == {"keystore": "key.jks", "alias": "arcanegemcore"} and [fm["version_code"], fm["version"]] == json.load(open(os.path.join(clone, "theme.json"), encoding="utf-8"))["version"]
+              and fm["title"] == {"ko": "아케인 젬 코어", "en": "Arcane Gem Core"})
         check("no src/: the pictures are null, with a warning each", fm["home"] is None and fm["bubble"]["style"] == "drawn"
               and all(v is None for v in fm["tabs"].values()) and "home" in {w["key"] for w in st["warnings"] if w["code"] == "src_missing"}
               and {"bubble.file", "profile", "launcher", "tabs.friends", "passcode.0"} <= {w["key"] for w in st["warnings"]})
         wt = json.load(open(os.path.join(st["work"], "theme.json"), encoding="utf-8"))
-        check("the compiled copy is the same app", wt["package"] == "talk.theme.anomaly" and wt["signing"] == {"keystore": "key.jks", "alias": "anomaly"}
+        check("the compiled copy is the same app", wt["package"] == "talk.theme.arcanegemcore" and wt["signing"] == {"keystore": "key.jks", "alias": "arcanegemcore"}
               and st["ok"])
         check("the saved folder is untouched until a save", sorted(os.listdir(clone)) == ["theme.json"])
         check("the converted theme draws", c.call("view", view="home")["ok"] and c.call("view", view="chat")["ok"])
@@ -1046,7 +1052,7 @@ def step_serve():
         st = r["state"]
         check("save over a hand-made theme adds the form", st["dirty"] is False and st["handmade_source"] is None and st["dir"] == clone
               and sorted(os.listdir(clone)) == ["form.json", "theme.json"]
-              and json.load(open(os.path.join(clone, "theme.json"), encoding="utf-8"))["package"] == "talk.theme.anomaly")
+              and json.load(open(os.path.join(clone, "theme.json"), encoding="utf-8"))["package"] == "talk.theme.arcanegemcore")
         keep = {n: open(os.path.join(clone, n), "rb").read() for n in ("form.json", "theme.json")}
         colors = st["form"]["colors"]
         r = c.call("save_as", title="Second Take")
