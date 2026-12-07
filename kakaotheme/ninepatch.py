@@ -75,11 +75,14 @@ def cut_pane(h):
     im = im.crop((x0, y0, x1, y1))
     W, H = im.size
     l, t, r, b = h["edge"]
+    # one number, or [l, t, r, b]: the pane's outline reaches out unevenly, so the text's clearance to
+    # the glass differs per side (docs/kakao-anomaly.md section 3, "Text over the pane")
+    il, it, ir, ib = h["inset"] if isinstance(h["inset"], list) else [h["inset"]] * 4
     meta = {
         "x": [[round(a_ * sc) - x0, round(b_ * sc) - x0] for a_, b_ in h["x"]],
         "y": [[round(a_ * sc) - y0, round(b_ * sc) - y0] for a_, b_ in h["y"]],
-        "pad": {"l": round(l * sc) + h["inset"] - x0, "t": round(t * sc) + h["inset"] - y0,
-                "r": W - (round(r * sc) - h["inset"] - x0), "b": H - (round(b * sc) - h["inset"] - y0)},
+        "pad": {"l": round(l * sc) + il - x0, "t": round(t * sc) + it - y0,
+                "r": W - (round(r * sc) - ir - x0), "b": H - (round(b * sc) - ib - y0)},
         "size": [W, H],
     }
     return im, meta

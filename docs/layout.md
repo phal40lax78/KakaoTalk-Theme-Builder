@@ -230,7 +230,16 @@ Everything the tools write lives under `data/`, which is git-ignored.
   - `kakao_default/` holds KakaoTalk 26.10.2's own APK and its xxhdpi
     split, pulled from the phone, their resource dumps, the default
     drawables, and phone screenshots: the source of the new form's
-    KakaoTalk defaults.
+    KakaoTalk defaults. `dex/` holds the APK's `classes*.dex`, read with
+    the SDK's `build-tools/<ver>/dexdump -d` to see how the app uses a
+    theme key (the main tabs' header, [kakao-anomaly.md](kakao-anomaly.md)
+    section 6).
+  - `ios_guide/` holds Kakao's iOS theme guide
+    (`iOS_theme_guide_KR_180103.pdf`, from t1.kakaocdn.net), its pages as
+    PNGs and text (`pages/`), and the chat mock-up of page 12 at 400 dpi
+    (`p12_mock.png`): the source of the bubble margins in
+    [kakao-anomaly.md](kakao-anomaly.md) section 3. The pages were made
+    with PyMuPDF, installed into `data/tools/pylib/`.
   - `arcane/` holds the Anomaly reference frame and crops and the cog
     necklace reference for the anomaly theme, plus `ekko_s2e7/`, the Steam
     Workshop "EKKO - Arcane S2E7" wallpaper preview used as the

@@ -1,6 +1,6 @@
 {
   "package": "talk.theme.arcanegemcore",
-  "version": [6, "1.2"],
+  "version": [7, "1.2.1"],
   "title": {"": "Arcane Gem Core", "ko": "아케인 젬 코어"},
   "palette": {
     "haze": "#F7F9F8",
@@ -74,7 +74,7 @@
     "theme_passcode_pattern_line_color": "rim"
   },
   "bubble": {"file": "src/you8_b.png", "scale": 0.16, "x": [[504, 516], [612, 624]], "y": [[504, 516], [620, 632]],
-             "edge": [239, 252, 888, 896], "inset": 8,
+             "edge": [239, 252, 888, 896], "inset": [8, 4, 17, 8],
              "grad": {"inset": 22, "feather": 40, "gain": 2.8}},
   "icons": {"sheets": {"a": "src/opal2_a.png"}, "grid": [4, 2],
             "tabs": {"sheet": "a", "cells": [0, 1, 2, 3, 4, 5, 6, 7], "fill": 0.86},

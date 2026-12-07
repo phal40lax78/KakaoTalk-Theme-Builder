@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.4 — Bubble margins
+
+- **Arcane Gem Core's bubble text is centred in the glass (1.2.1).** The text
+  sat 10 px nearer the right edge of a bubble than the left, and a little
+  low. It now keeps about the margins Kakao's own theme guide gives
+  (about 27 px at the sides and 24 px above and below on a 420 dpi
+  phone). A bubble theme's `bubble.inset` may now be one number or four,
+  left, top, right, bottom.
+
 ## 0.2.3 — Arcane Gem Core
 
 - **The anomaly theme is "Arcane Gem Core" (1.2).** Its package is

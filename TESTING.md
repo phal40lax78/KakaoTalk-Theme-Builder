@@ -219,6 +219,13 @@ android-33-ext4) in `data/tools/android-sdk/`, else in
   and reads as "back". Note how KakaoTalk fits the 1440 square (whole screen, top only,
   stretched or cropped) in [docs/kakao-anomaly.md](docs/kakao-anomaly.md)
   section 2.
+- **Bubble text margins.** Build and install `themes/anomaly`, force-stop
+  KakaoTalk, open the self-chat (My profile > My Chatroom) and send a
+  short word, one line and a message of three lines. Pass: in the
+  one-line bubble the glyphs sit about as far from the membrane on the
+  left as on the right, and the top and bottom about alike; the figures
+  to compare against are in [docs/kakao-anomaly.md](docs/kakao-anomaly.md)
+  section 3, "Text over the pane" (on the SM-F741N, L32 T25 R27 B24 px).
 - **The app icon keeps its clear margin.** Build and install
   `themes/anomaly` with a higher version code and look at the phone's
   home screen. Pass: the blue ball is about half as wide as the other

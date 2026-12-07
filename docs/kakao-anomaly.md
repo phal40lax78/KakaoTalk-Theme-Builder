@@ -110,7 +110,7 @@ percentile / min): you ink 9.1 / 8.2 / 7.8, cell ink 10.4 / 9.4 / 8.9.
 |---|---|
 | haze | chat room background, passcode background (under the lock ground, section 2), keypad background |
 | veil | background (what the main tab bar shows, section 6), input bar background and menu button |
-| clear (haze at alpha 0) | body cell, so the ground image shows through the lists; keypad pressed plate, so a pressed key leaves no mark; header cell, so every header sits on the image (the main tabs draw theirs over the ground whatever the key says, the Now tab and the chat room read the key); navigation bar, rail and main tab cell, as the CQ Sera theme runs them; the tab bar still shows the background colour (section 6) |
+| clear (haze at alpha 0) | body cell, so the ground image shows through the lists; keypad pressed plate, so a pressed key leaves no mark; header cell, so every header sits on the image (the main tabs but Now paint theirs with the image's top strip whatever the key says, section 6; the Now tab and the chat room read the key); navigation bar, rail and main tab cell, as the CQ Sera theme runs them; the tab bar still shows the background colour (section 6) |
 | card | secondary cell, share sheet background, button background |
 | soft | cell pressed, share sheet button, button pressed, chat tool icon plate (normal) |
 | line | cell border, main tab bar line, chat tool icon plate (pressed) |
@@ -274,17 +274,43 @@ that proves it.
 (within 6 px) on both opposite sides at once, so the points keep their
 size and the skin between them stretches. Android scales the stretch
 bands, so only soft, uniform-along-the-band pixels sit in them. The padding
-is each side's deepest sag over the middle 70 % of the body, plus 8 px.
+is each side's deepest sag over the middle 70 % of the body, plus the
+side's `inset` (`bubble.inset`, L8 T4 R17 B8 phone px; below).
 
 | source | bands | padding | size |
 |---|---|---|---|
-| `src/you8_b.png` at 0.16 | x 71..73 and 88..90, y 72..74 and 90..92 | L36 T39 R41 B40 | 165×166 |
+| `src/you8_b.png` at 0.16 | x 71..73 and 88..90, y 72..74 and 90..92 | L36 T35 R50 B40 | 165×166 |
 
 ### Text over the pane
 
 The text box (padding above) sits inside the glass; contrasts in section
 1. If it reads badly on the phone, the fix is a lighter band in the
 stretch rows of the cut, not a different ink.
+
+**Margins.** Set against Kakao's iOS theme guide
+(`iOS_theme_guide_KR_180103.pdf`, page 12, kept in `data/ref/ios_guide/`):
+its text insets are 8 11 6 14 pt (sent) and 9 14 7 11 pt (received), top
+left bottom right, and in its chat mock-up a one-line bubble's glyphs sit
+about 10.5 pt from the bubble's sides and 9.3 pt from its top and bottom.
+On the SM-F741N (420 dpi, so the xxhdpi cut is drawn at 0.875) that is
+about 27 px at the sides and 24 px above and below. KakaoTalk honours the
+9-patch padding (scaled with the picture) but not its minimum size: a
+short bubble such as "Hi" is drawn 131×130, smaller than the 144×145
+the cut makes at that density, so its points come out a little squeezed.
+
+Measured on the phone, glyph to the membrane, in a one-line sent bubble:
+
+| inset (L T R B) | L | T | R | B |
+|---|---|---|---|---|
+| 8 8 8 8 (1.2) | 29 | 28 | 19 | 23 |
+| 8 4 17 8 (now) | 32 | 25 | 27 | 24 |
+
+The pane's right side reaches out farther than its left, so the same
+inset left the text 10 px nearer the right membrane; and the top stood
+4 px over the guide. 24 8 18 8 was tried too and put the left at 44,
+well over the guide. One pane serves both sides, so the received bubble
+takes the same insets; it was not seen, since the check ran in the
+self-chat, which only sends.
 
 ## 4. Icons
 
@@ -492,3 +518,29 @@ showed red there). `theme_maintab_cell_image`, which the 2018 CQ Sera theme
 ships, is ignored: a mirrored band of the ground went there as a plain
 PNG and as a 9-patch, and the bar stayed the background colour. So the bar
 is flat, and the background colour is its colour.
+
+The main tabs' header, but for Now. In KakaoTalk 26.10.2 the Friends,
+Chats, Shopping and More headers (status strip, title row and chip row,
+y 0 to about 300 on the phone) are not see-through: the code paints them
+with `AlignedBitmapDrawable` over `tft1.G(theme_background_image,
+theme_header_cell_color)` (`main.chatroom.k.X8`, `TdAppBar.<init>`). That
+helper returns the theme's image whenever the theme has one, and the
+colour only when it has none, so a clear `theme_header_cell_color` changes
+nothing here. `AlignedBitmapDrawable` scales the image to the header's
+width and cuts its top rows. The ground under the lists is the same image
+fitted to the content area instead (height 2454, centre crop). Measured on
+the phone's screenshots against the staged 1440×2880 file: the header is
+the image at ×0.75, left edge 0, top 0; the ground is the image at ×0.852,
+73 px cut on the left, top 0. So the header shows the same picture a size
+smaller and shifted. When the list scrolls the header slides up with its
+slice and the ground stays, so the slice drifts against it. The Now tab
+has no such header and the ground shows through it. No colour or image
+key reaches the header's drawable.
+
+A ground cannot fix it either. Staged as tall as the content area
+(1440×3272 on the phone), the image is fitted to the width there too, so
+header and ground meet at rest, but only on phones of that shape, and the
+strip still slides against the ground on scroll. A probe build (1.2.2,
+withdrawn) hid the slide with a top band the same in every row; that
+band is a flat haze where the art should be, a worse trade than the
+seam. So the seam stays.
